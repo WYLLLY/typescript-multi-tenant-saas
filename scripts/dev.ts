@@ -2,8 +2,11 @@ import 'dotenv/config';
 import { spawn, type ChildProcess } from 'node:child_process';
 
 // Next never inherits database, worker, encryption or Stripe credentials.
-const webEnv: NodeJS.ProcessEnv = { NODE_ENV: 'development' };
-const apiEnv: NodeJS.ProcessEnv = { NODE_ENV: 'development' };
+const production = process.argv.includes('--production');
+const mode = production ? 'production' : 'development';
+const webEnv: NodeJS.ProcessEnv = { NODE_ENV: mode };
+const apiEnv: NodeJS.ProcessEnv = { NODE_ENV: mode };
+const workerEnv: NodeJS.ProcessEnv = { NODE_ENV: mode };
 for (const name of [
   'PATH',
   'HOME',
@@ -31,6 +34,19 @@ for (const name of [
 ]) {
   if (process.env[name]) apiEnv[name] = process.env[name];
 }
+for (const name of [
+  'PATH',
+  'HOME',
+  'TMPDIR',
+  'LANG',
+  'APP_MODE',
+  'QUEUE_DATABASE_URL',
+  'TOKEN_ENCRYPTION_KEY',
+  'SMTP_HOST',
+  'SMTP_PORT',
+]) {
+  if (process.env[name]) workerEnv[name] = process.env[name];
+}
 const children: ChildProcess[] = [];
 function start(args: string[], env: NodeJS.ProcessEnv) {
   const child = spawn('pnpm', args, { stdio: 'inherit', env });
@@ -48,5 +64,6 @@ function stop(code = 0) {
 }
 process.on('SIGINT', () => stop());
 process.on('SIGTERM', () => stop());
-start(['dev:api'], apiEnv);
-start(['dev:web'], webEnv);
+start([production ? 'start:api' : 'dev:api'], apiEnv);
+start([production ? 'start:web' : 'dev:web'], webEnv);
+start([production ? 'start:worker' : 'dev:worker'], workerEnv);

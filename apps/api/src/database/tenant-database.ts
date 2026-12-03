@@ -1,5 +1,7 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { HttpException } from '@nestjs/common';
+import type { AuthenticatedPrincipal } from '../identity/types';
 
 export type TenantTransaction = Prisma.TransactionClient;
 
@@ -10,15 +12,46 @@ export class TenantDatabase {
       adapter: new PrismaPg({ connectionString: url, max: poolSize }),
     });
   }
+  authenticated<T>(
+    principal: AuthenticatedPrincipal,
+    organizationId: string | null,
+    exclusive: boolean,
+    work: (tx: TenantTransaction) => Promise<T>,
+  ): Promise<T> {
+    return this.transaction(principal.userId, organizationId, exclusive, work, principal);
+  }
+  /** SQL-fixture/bootstrap context helper. HTTP domain services use authenticated(). */
   run<T>(
     userId: string,
     organizationId: string | null,
     exclusive: boolean,
     work: (tx: TenantTransaction) => Promise<T>,
   ): Promise<T> {
+    return this.transaction(userId, organizationId, exclusive, work);
+  }
+  private transaction<T>(
+    userId: string,
+    organizationId: string | null,
+    exclusive: boolean,
+    work: (tx: TenantTransaction) => Promise<T>,
+    principal?: AuthenticatedPrincipal,
+  ): Promise<T> {
     return this.client.$transaction(
       async (tx) => {
         await tx.$executeRaw`SET LOCAL lock_timeout='2s'`;
+        if (principal) {
+          const [current] = await tx.$queryRaw<
+            { user_id: string; session_id: string; credential_version: number }[]
+          >`SELECT * FROM public.lock_session(${principal.tokenHash})`;
+          if (
+            !current ||
+            current.user_id !== principal.userId ||
+            current.session_id !== principal.sessionId ||
+            current.credential_version !== principal.credentialVersion
+          ) {
+            throw new HttpException({ code: 'SESSION_INVALID', title: 'Session expired' }, 401);
+          }
+        }
         await tx.$queryRaw`SELECT set_config('app.user_id',${userId},true), set_config('app.organization_id',${organizationId ?? ''},true)`;
         if (organizationId) {
           const locked = exclusive
@@ -80,7 +113,8 @@ export class TenantDatabase {
         AND NOT EXISTS(SELECT 1 FROM aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a
           WHERE a.grantee=0 AND a.privilege_type='EXECUTE'),false)) AS ok
       FROM (VALUES ('public.is_member(uuid)','p9_policy'),('public.my_organizations()','p9_policy'),
-        ('public.resolve_invitation(text)','p9_policy'),('public.create_organization(text,text)','p9_bootstrap')) required(signature,owner)
+        ('public.resolve_invitation(text)','p9_policy'),('public.create_organization(text,text)','p9_bootstrap'),
+        ('public.lock_session(text)','p9_policy')) required(signature,owner)
       LEFT JOIN pg_proc p ON p.oid=to_regprocedure(required.signature)
       LEFT JOIN pg_roles owner ON owner.oid=p.proowner`;
     if (helpers?.ok !== true) return false;
@@ -88,13 +122,16 @@ export class TenantDatabase {
       SELECT NOT EXISTS(
         SELECT 1 FROM (VALUES
           ('p9_policy','memberships','SELECT'),('p9_policy','organizations','SELECT'),
-          ('p9_policy','invitations','SELECT'),('p9_bootstrap','organizations','INSERT'),
+          ('p9_policy','invitations','SELECT'),('p9_policy','sessions','SELECT'),('p9_bootstrap','organizations','INSERT'),
           ('p9_bootstrap','memberships','INSERT'),('p9_bootstrap','billing_accounts','INSERT'),
           ('p9_bootstrap','audit_events','INSERT')) required(role,tab,privilege)
         WHERE NOT has_table_privilege(required.role,format('public.%I',required.tab),required.privilege)
       ) AND has_column_privilege('p9_policy','users','id','SELECT')
         AND has_column_privilege('p9_policy','users','email','SELECT')
         AND has_column_privilege('p9_policy','users','verified_at','SELECT')
+        AND has_column_privilege('p9_policy','users','credential_version','SELECT')
+        AND has_column_privilege('p9_policy','users','credential_version','UPDATE')
+        AND has_column_privilege('p9_policy','sessions','last_seen_at','UPDATE')
         AND has_column_privilege('p9_bootstrap','users','id','SELECT')
         AND has_column_privilege('p9_bootstrap','users','verified_at','SELECT')
         AND has_function_privilege('p9_policy','public.context_user()','EXECUTE')

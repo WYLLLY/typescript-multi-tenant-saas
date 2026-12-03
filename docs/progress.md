@@ -8,7 +8,7 @@ All examples and test identities are synthetic. Status is evidence-based.
 | --------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | M0        | PASS — documentary | BFF and M0 independent APPROVE; seven skills PASS pre-install; 14 files copied with SHA-256 integrity PASS; reference plan/AGENTS recorded                 |
 | M1        | PASS — local       | Independent final APPROVE;31 PG integration/38 BFF unit/3 HTTPS browser PASS after fixes; typecheck/lint/format/API+web build PASS; remote CI not executed |
-| M2        | NOT STARTED        | Depends M1                                                                                                                                                 |
+| M2        | PASS — local       | Independent APPROVE; final 48unit/59PG/14browser PASS on built local runtimes, Mailpit real, build/typecheck/lint/format PASS                              |
 | M3        | NOT STARTED        | Depends M2                                                                                                                                                 |
 | M4        | NOT STARTED        | Depends M3                                                                                                                                                 |
 | M5        | NOT STARTED        | Depends work foundations; real Stripe TEST access not requested/read; not verified                                                                         |
@@ -90,3 +90,60 @@ tests/unit/bff.test.ts -t 'forwards a permitted API read'`: **1failed**, expecte
   USAGE. New RED reproduced200instead503 on context_org EXECUTE revocation;
   explicit prerequisites added. Runtime API also receives filtered env (auth/
   tenant only, no migrator/worker credentials), without auto-loading .env itself.
+
+## M2 — evidence and quota-resume checkpoint
+
+- Resumed after author subagents stopped on usage quota; commit d54d043 and all
+  local M2 files preserved. Nothing pushed, merged or deployed. M2 not complete.
+- Backend author observed RED GET /me with actual seeded PG session:200expected,
+  404received. Subsequent reported GREEN expanded to14HTTP-PG+5unit tests. Stale
+  cookie recovery had its own RED csrfGET200expected/401received, then GREEN.
+  These author reports will be replayed by parent in the full regression.
+- Frontend author observed RED missing Sign in heading at /login through actual
+  Caddy HTTPS before UI creation. Shell test file has six cases; final GREEN and
+  full real-provider-free browser journey still pending after the quota stop.
+- Parent crypto RED: three failures/one pass before AES-GCM job implementation;
+  GREEN four unit tests. Ciphertext authenticates, nonces differ, no plaintext
+  fallback or payload in errors.
+- Parent worker RED: claims-once expectedtrue receivedfalse from executable
+  baseline. GREEN five actual-PG tests: durable claim/send outside DB transaction,
+  concurrent SKIPLOCKED, bounded retry/failure with error redaction, expired link
+  suppressed and stale worker fenced after another claim. SMTP is injected in
+  these tests; actual Mailpit delivery remains a separate required verification.
+- Parent tenant-session RED: revoked principal still ran callback; runtime could
+  read global identity columns (LIMIT0 only, no secret rows read/output). GREEN
+  after fixed lock_session security-definer helper, User->Session locks in same
+  tenant tx and revoked global User/Session SELECT. Three tests plus nine health
+  tests PASS after migration0006. Runtime gets no identity UPDATE privilege.
+- API contract follow-up RED after resume: logout-all200expected/404received and
+  validation422expected/400received. Author correcting routes/DTO status without
+  weakening negative tests. Business-invalid one-time tokens remain400.
+- Contract GREEN: logout-all route and422validation aligned; root replay observed
+  102unit/integration PASS before last saturation/race additions (not guessed).
+- Real Mailpit journey observed **1PASS4.9s**: browserHTTPS/BFF/API/PG/encrypted
+  outbox/SMTP worker, explicit verify, secure cookie flags,2browser sessions,
+  reset delivery,old cookie401,old password refusal,new password login,logout-all.
+- Independent review BLOCKed an orphaned dummy-hash promise under Argon saturation.
+  Child-process RED observed1unhandled rejection; corrected existing-user path
+  avoids dummy and unknown-user path always awaits it. Six identity unit tests
+  PASS, including429cap and zero orphaned rejections after saturation.
+- Review-required concurrency proofs added without changing already-correct lock
+  mechanisms: observed PostgreSQL wait states/barriers, two resets[200,400] with
+  exactlyoneversionincrement; queued logout-all/revoke[200,401]0actives; tenant
+  principal blocked on User then revoked=>401; touch blocked behind revocation
+  cannot change lastSeen/idle or restore session. Author full59PG/48unitPASS.
+- Frontend race was reproduced (11PASS1FAIL) and fixed without weakening cases:
+  await query cancellation before revalidation and Login hydration rechecks /me
+  to recover an auth event missed while scripts load. Final9UI+3foundation12PASS,
+  transport38PASS,axe/keyboard/360px PASS; UI auth responses are explicitly mocked.
+- Independent M2 targeted review APPROVE after these fixes, conditional on final
+  full regression/build. Actual built-runtime browser replay is being prepared;
+  no whole-platform completion or remote-provider validation claimed.
+- Final parent replay: **48unitPASS,59PGintegrationPASS,14browserPASS**. All14
+  browser cases ran on built API/worker/Next standalone behind HTTPS Caddy,
+  including actual Mailpit and forged network-header rejection. API/web/worker
+  build, TypeScript,lint,format PASS. Seven prerequisite/table/helper policy
+  migrations not implied: currently six applied migrations, all recorded.
+- M2 independent APPROVE and final regression recorded in docs/reviews/m2-review.md.
+  No remote action. Compiled local launch is `pnpm build` then `pnpm start`;
+  runtime environments remain filtered, Mailpit-only worker, no copied envfiles.

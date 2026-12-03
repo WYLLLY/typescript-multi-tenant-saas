@@ -10,6 +10,10 @@ export default function FoundationPage() {
       <a className="primary-link" href="/api/v1/health/live">
         Check the BFF → API connection
       </a>
+      <nav className="foundation-links" aria-label="Account access">
+        <a href="/login">Sign in</a>
+        <a href="/register">Create an account</a>
+      </nav>
       <p className="note">Synthetic demonstration data. Stripe test mode only.</p>
     </main>
   );

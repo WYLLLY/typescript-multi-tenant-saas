@@ -1,9 +1,11 @@
 import 'reflect-metadata';
 import { Controller, Get, Module, Inject, ServiceUnavailableException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { TenantDatabase } from './database/tenant-database';
+import { IdentityModule, ProblemFilter } from './identity';
 
 @Controller('api/v1/health')
 class HealthController {
@@ -24,6 +26,7 @@ class HealthController {
   }
 }
 @Module({
+  imports: [IdentityModule],
   controllers: [HealthController],
   providers: [
     {
@@ -42,7 +45,10 @@ export async function createApi() {
   ) {
     throw new Error('Missing API security configuration');
   }
-  const app = await NestFactory.create(AppModule, { logger: false, rawBody: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: false,
+    rawBody: true,
+  });
   const express = app.getHttpAdapter().getInstance();
   express.set('trust proxy', false);
   express.disable('x-powered-by');
@@ -80,6 +86,8 @@ export async function createApi() {
     }
     next();
   });
+  app.useBodyParser('json', { limit: '64kb' });
+  app.useGlobalFilters(new ProblemFilter());
   app.enableShutdownHooks();
   return app;
 }

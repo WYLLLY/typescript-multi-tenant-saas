@@ -19,11 +19,16 @@
     "test:integration": "vitest run tests/integration --maxWorkers=1",
     "test:e2e": "playwright test",
     "build:api": "tsc -p apps/api/tsconfig.json",
-    "build:web": "next build apps/web",
+    "build:web": "next build apps/web && node scripts/prepare-web.mjs",
     "build": "pnpm build:api && pnpm build:web",
     "dev:api": "tsx --tsconfig apps/api/tsconfig.json apps/api/src/main.ts",
     "dev:web": "next dev apps/web --hostname 127.0.0.1 --port 3100",
-    "dev": "tsx scripts/dev.ts"
+    "dev:worker": "tsx --tsconfig apps/api/tsconfig.json apps/worker/src/main.ts",
+    "dev": "tsx scripts/dev.ts",
+    "start:api": "node dist/apps/api/src/main.js",
+    "start:web": "PORT=3100 HOSTNAME=127.0.0.1 node apps/web/.next/standalone/apps/web/server.js",
+    "start:worker": "node dist/apps/worker/src/main.js",
+    "start": "tsx scripts/dev.ts --production"
   },
   "dependencies": {
     "@hookform/resolvers": "5.2.2",
