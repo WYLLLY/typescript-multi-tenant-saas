@@ -7,16 +7,27 @@ Stripe is exclusively in test mode; all demonstration data is synthetic.
 
 ## Current status
 
-Local implementation in progress. M0 architecture and BFF design were approved
-by an independent reviewer. M1 foundation has passing unit/database tests and a
-real HTTPS browser path; milestone review is still pending. Authentication,
-workspace management and billing are not yet delivered. See the evidence in
+Local implementation in progress. M0–M2 passed their local acceptance and
+independent reviews: tenant isolation, BFF, email verification, password recovery,
+opaque sessions and encrypted durable email delivery. M3 organization/team/
+invitation management passed its local acceptance and independent review.
+Projects, tasks, dashboards
+and Stripe billing remain planned. See the evidence in
 [progress](docs/progress.md) and the [implementation reference](docs/technical-plan.md).
 
-No changes have been pushed, merged or deployed under the current authorization.
 This repository does not claim production readiness, HA or a security certification.
 
-## Local foundation
+```mermaid
+flowchart LR
+  Browser --> Caddy[HTTPS edge]
+  Caddy --> Web[Next.js UI / BFF]
+  Web --> API[Private NestJS API]
+  API --> PG[(PostgreSQL / RLS)]
+  Worker[Durable email worker] --> PG
+  Worker --> Mail[Local Mailpit]
+```
+
+## Local demo
 
 Requires Node24, pnpm11.25.0 and Docker Compose. The current local edge profile
 targets Colima/macOS (`host.lima.internal`) and binds development servers to
@@ -51,13 +62,26 @@ pnpm format:check
 pnpm test:unit
 pnpm test:integration
 pnpm build
-# Keep pnpm dev and the isolated Compose dependencies running:
+# Stop pnpm dev before starting the compiled API/worker/Next standalone:
+pnpm start
+# In another terminal, with Compose dependencies still running:
 pnpm test:e2e
 ```
 
 Integration tests use actual PostgreSQL18 and constrained runtime roles. Browser
 tests enter HTTPS Caddy -> Next.js BFF -> NestJS, including negative requests.
+UI contract tests explicitly mock selected API responses; separate real-network
+journeys exercise PostgreSQL and actual local Mailpit delivery. Browser automation
+seeds isolated synthetic fixtures and cleans only its own records.
 RED/GREEN evidence and missing checks are recorded, not inferred from coverage.
+
+Create an account, open its verification email in Mailpit, confirm explicitly,
+then sign in. Organizations are separate URL-scoped workspaces. Owners/admins
+manage teams and ordinary membership; only owners control admin roles and
+ownership. Invitations reserve Free seats until accepted, revoked or expired.
+Free limits are five members including valid pending invitations and two active
+teams. All permissions and limits are enforced by the API, independently of UI
+controls. Email links carry one-time tokens in fragments and require a POST.
 
 ## Project skills
 
@@ -65,4 +89,10 @@ Seven local Codex skills live in `.agents/skills/`, with project rules in
 [AGENTS.md](AGENTS.md). They cover architecture, bounded TDD milestones, RLS,
 identity/RBAC, Stripe-test reliability, BFF/accessibility and verification.
 They grant no push, merge, deployment or external security-testing permission.
-TypeScript B2B multi-tenant SaaS — repository setup and project skills; application not implemented.
+
+Latest M3 local regression: **51 unit, 81 PostgreSQL integration and 24 Chromium
+browser cases PASS**, with API/worker/Next standalone production builds,
+typecheck, lint, formatting and eligible-file secret scan PASS. The 24 browser
+cases include 18 UI contract cases (selected API responses explicitly mocked), three actual transport
+cases and three actual identity/network/workspace journeys. These results do
+not establish remote CI, Stripe integration or production deployment readiness.

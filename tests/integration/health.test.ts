@@ -28,6 +28,22 @@ describe('private Nest API foundation', () => {
     ],
     ['REVOKE SELECT ON memberships FROM p9_policy', 'GRANT SELECT ON memberships TO p9_policy'],
     ['ALTER ROLE p9_bootstrap LOGIN', 'ALTER ROLE p9_bootstrap NOLOGIN'],
+    [
+      'REVOKE EXECUTE ON FUNCTION public.organization_directory(uuid) FROM p9_tenant',
+      'GRANT EXECUTE ON FUNCTION public.organization_directory(uuid) TO p9_tenant',
+    ],
+    [
+      'REVOKE EXECUTE ON FUNCTION public.create_organization_once(text,text,text,text) FROM p9_tenant',
+      'GRANT EXECUTE ON FUNCTION public.create_organization_once(text,text,text,text) TO p9_tenant',
+    ],
+    [
+      'REVOKE EXECUTE ON FUNCTION public.accept_invitation(text) FROM p9_tenant',
+      'GRANT EXECUTE ON FUNCTION public.accept_invitation(text) TO p9_tenant',
+    ],
+    [
+      'REVOKE SELECT ON organization_creation_keys FROM p9_bootstrap',
+      'GRANT SELECT ON organization_creation_keys TO p9_bootstrap',
+    ],
   ])('fails readiness when a helper prerequisite changes: %s', async (remove, restore) => {
     await owner.query(remove);
     try {

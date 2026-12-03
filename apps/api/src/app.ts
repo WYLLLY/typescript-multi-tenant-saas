@@ -6,6 +6,7 @@ import { randomUUID, timingSafeEqual } from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { TenantDatabase } from './database/tenant-database';
 import { IdentityModule, ProblemFilter } from './identity';
+import { OrganizationsModule } from './organizations';
 
 @Controller('api/v1/health')
 class HealthController {
@@ -26,7 +27,7 @@ class HealthController {
   }
 }
 @Module({
-  imports: [IdentityModule],
+  imports: [IdentityModule, OrganizationsModule],
   controllers: [HealthController],
   providers: [
     {

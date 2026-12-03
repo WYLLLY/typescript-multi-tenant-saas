@@ -25,7 +25,7 @@ const registrationSchema = z.object({
 const recoverySchema = z.object({ email });
 const resetSchema = z.object({ password: newPassword });
 
-function useFragmentToken() {
+export function useFragmentToken() {
   const [store] = useState(() => {
     const empty = { token: '', ready: false };
     let snapshot = empty;

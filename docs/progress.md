@@ -9,7 +9,7 @@ All examples and test identities are synthetic. Status is evidence-based.
 | M0        | PASS — documentary | BFF and M0 independent APPROVE; seven skills PASS pre-install; 14 files copied with SHA-256 integrity PASS; reference plan/AGENTS recorded                 |
 | M1        | PASS — local       | Independent final APPROVE;31 PG integration/38 BFF unit/3 HTTPS browser PASS after fixes; typecheck/lint/format/API+web build PASS; remote CI not executed |
 | M2        | PASS — local       | Independent APPROVE; final 48unit/59PG/14browser PASS on built local runtimes, Mailpit real, build/typecheck/lint/format PASS                              |
-| M3        | NOT STARTED        | Depends M2                                                                                                                                                 |
+| M3        | PASS — local       | Independent APPROVE; final 51unit/81PG/24browser PASS on built local API/worker/Next; four-role Mailpit journey; build/typecheck/lint/format/secrets PASS  |
 | M4        | NOT STARTED        | Depends M3                                                                                                                                                 |
 | M5        | NOT STARTED        | Depends work foundations; real Stripe TEST access not requested/read; not verified                                                                         |
 | M6        | NOT STARTED        | Depends relevant feature paths; may progress independently of provider access                                                                              |
@@ -147,3 +147,87 @@ tests/unit/bff.test.ts -t 'forwards a permitted API read'`: **1failed**, expecte
 - M2 independent APPROVE and final regression recorded in docs/reviews/m2-review.md.
   No remote action. Compiled local launch is `pnpm build` then `pnpm start`;
   runtime environments remain filtered, Mailpit-only worker, no copied envfiles.
+
+## M3 — delivered locally
+
+- Resume boundary: user now authorizes M3 ONLY through an immutable local commit,
+  then stop. M4 must not start; coordinator owns publication/main verification.
+  Existing M0–M2 acceptance is preserved. No push, PR, merge or deployment here.
+- Interruption checkpoint: real-browser author and independent reviewer hit
+  usage limits during this M3-only resumption. Reviewer had requested explicit
+  invitation-expiry-during-lock-wait coverage and Prisma assignee RESTRICT;
+  both are now addressed, focused real-PG expiry test PASS, Prisma validate/
+  generate PASS. Final independent verdict is still REQUIRED, not implied.
+  Full real-network/browser replay and production build/regression remain open.
+- Interruption recovered: independent reviewer and backend author resumed after
+  quota reset. Reviewer BLOCKed direct Prisma SQL in OrganizationsService, an
+  architectural deviation from the accepted service/repository boundary.
+  Behavior-preserving repository extraction is in progress before final gate.
+- Root replay before that refactor: `pnpm build` PASS (API/worker/Next standalone),
+  `pnpm test:integration` 80 PASS/7files. New actual browser journey
+  `pnpm exec playwright test tests/e2e/organizations-real.spec.ts` PASS (5.2s)
+  against those compiled runtimes through Caddy, with four real identities and
+  no route mocks: organization/team creation, encrypted-outbox Mailpit invitation,
+  explicit acceptance, member/viewer 403, admin privilege limits, email redaction,
+  foreign/nested IDs404, per-tab Alpha/Beta switching, Free quota, team archive,
+  explicit password reauth and ownership transfer with old-owner authority loss.
+  First attempt correctly failed REAUTH_REQUIRED because the new test omitted
+  that prerequisite; the test now proves the403 then uses the real Account form.
+  No production guard was weakened, and this fixture issue is not a TDD RED.
+- Review clarifications added to the reference plan and PG acceptance: team
+  names/lifecycle/ID+displayName roster are organization directory metadata;
+  they expose no email/work content or aggregates. Future work content stays
+  team-scoped. Removing access remains a structural exception on archived teams,
+  with unassignment/version/audit; additions and ordinary edits stay forbidden.
+- UI author replay: nine organization UI contract cases PASS (7.8s), with
+  explicitly mocked API organization responses; selectors match the actual
+  error message rather than Next's empty route announcer. API-real journey and
+  built-runtime final regression remain required. Root typecheck/lint PASS and
+  51 unit tests PASS before independent-review follow-ups.
+
+- Checkpoint M2: local commit f9cdd28; no push, merge or deployment.
+- Backend actual RED GET/me/organizations with valid synthetic PG session:
+  expected200received404 before implementation. UI actual RED: authenticated
+  /organizations heading absent through CaddyHTTPS before route creation (identity
+  mocked solely for UI scope). No setup failure counted as RED.
+- Migration0007 applied: Membership versioning, scoped directory projection,
+  creation idempotency helper/private keys and verified-email invitation helper.
+  Runtime global User/Session SELECT remains revoked. Readiness prerequisites
+  updated; nine readiness integration cases PASS after migration.
+- API author reports14HTTP-PG GREEN including deterministic Org-lock barriers:
+  lastteam/seat[201,409], permissionrevocation[200,404], ownershiprace[200,403],
+  accept/revoke bothorders, duplicateaccept and replay after permissions removed.
+  Parent full replay/browser and independent review remain pending.
+- Completed all21 Prisma structural models by metadata introspection, without
+  reading business rows. Prisma's one-to-one composite owner relation required
+  an explicit compound unique even though id is already PK; migration0008 adds
+  that redundant unique, preserving the deferred owner FK. Temporary schema
+  validation PASS before replacing the incomplete four-model foundation schema.
+  RLS/checks/expression+partial indexes/deferral remain authoritative reviewedSQL;
+  the partial index is deliberately not represented through a Prisma preview
+  feature. This tooling compatibility issue was not claimed as business RED.
+
+- Independent final verdict: **APPROVE for M3**, read-only reviewer
+  `m1_independent_review`, after real repository extraction and contract/coverage
+  follow-ups. No unresolved blocking M3 finding. Review details in
+  [m3-review](reviews/m3-review.md). M4 remains NOT STARTED and outside current
+  authorization. No remote action is part of this checkpoint.
+- Final parent replay AFTER the refactor and all source/test changes:
+  - `pnpm test:unit`: **51 PASS**, four files, 1.85s.
+  - `pnpm test:integration`: **81 PASS**, seven files, actual PG18, 13.23s.
+  - `pnpm build`: PASS, compiled API/worker and Next standalone.
+  - `pnpm start` then `pnpm test:e2e`: **24 PASS**, Chromium, 16.1s, through
+    actual local HTTPS Caddy and compiled runtimes; real four-role story4.8s.
+    Browser distribution:18 UI contract cases with selected mocked responses,
+    three real transport cases and three actual identity/network/workspace cases.
+  - `pnpm typecheck`, `pnpm lint`, `pnpm format:check`: PASS.
+  - `pnpm exec prisma validate`, `pnpm db:generate`: PASS; eight applied
+    migrations preserved, including0007 organizations and0008 owner-model unique.
+  - `git diff --check`: PASS. Gitleaks redacted local scan of123 Git-eligible
+    files,502010bytes: PASS/no leaks; ignored credentials/artifacts excluded.
+    Commands use the existing standalone Node24.22.3 PATH workaround, never a
+    global runtime/config change. No Stripe, image scan, restore drill or remote-CI
+    claim is implied; these remain outside M3. The coordinator reported M1/M2
+    published on main at f9cdd28 (CI47045279074); this chat did not reverify that
+    remote run and performs no publication. Stop at the next immutable local M3
+    commit and hand its SHA to the coordinator. Do not start M4.

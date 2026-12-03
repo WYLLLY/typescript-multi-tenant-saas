@@ -1,34 +1,23 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ApiError, formError, isCancelled } from '../client/api';
 import { useApplication } from './application-provider';
 import { FormField, FormMessage } from './auth-page';
+import { LocalLink } from './workspace-navigation';
+import { IdentityContext, useIdentity, type Identity } from '../client/identity-context';
+export { useIdentity } from '../client/identity-context';
 
-interface Identity {
-  id: string;
-  email: string;
-  displayName: string;
-  publicSessionId: string;
-}
 interface SessionInfo {
   id: string;
   createdAt: string;
   lastSeenAt: string;
   current: boolean;
 }
-const IdentityContext = createContext<Identity | null>(null);
-
-function useIdentity() {
-  const identity = useContext(IdentityContext);
-  if (!identity) throw new Error('Verified identity is missing');
-  return identity;
-}
-
 export function ProtectedAccount({ children }: { children: ReactNode }) {
   const { api, navigate } = useApplication();
   const queryClient = useQueryClient();
@@ -216,6 +205,12 @@ export function AccountPanel() {
         <a className="wordmark" href="/">
           Workspace<span aria-hidden="true">↗</span>
         </a>
+        <nav className="workspace-nav" aria-label="Workspace navigation">
+          <LocalLink href="/organizations">Organizations</LocalLink>
+          <LocalLink href="/account" aria-current="page">
+            Account
+          </LocalLink>
+        </nav>
         <button
           className="secondary-button"
           disabled={Boolean(pending)}

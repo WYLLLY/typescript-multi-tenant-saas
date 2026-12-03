@@ -111,7 +111,10 @@ Before removing Membership/TeamMember, explicitly unassign tasks with version++,
 updatedAt and audit in same transaction; RESTRICT FKs refuse forgotten cleanup.
 Historical authors reference global identity with display snapshots. Archive
 team archives its projects atomically; restoring team does not restore projects.
-Restore requires quota; archived parents forbid ordinary child writes. Task
+Restore requires quota; archived parents forbid ordinary child writes. Removing
+organization/team access remains allowed as a structural revocation exception,
+including task unassignment/version/audit; adding members and editing archived
+team metadata remain forbidden. Task
 and comment deletion are logical; comment tombstones never expose removed body.
 All automatic changes maintain version/audit. Raw custom Prisma migration SQL
 owns RLS, helper functions, grants and deferred constraints; no staging db-push.
@@ -122,6 +125,13 @@ Shared database/schema with non-null organization IDs, ENABLE/FORCE RLS USING
 and WITH CHECK. Runtime is non-owner, NOSUPERUSER/NOBYPASSRLS, no DDL/TRUNCATE/
 SET ROLE. Tenant policies require matching local context and active Membership.
 Team authorization is enforced in Nest for every object and derived query.
+
+M3 directory contract: organization members may read team names, lifecycle
+metadata and rosters containing only member IDs/display names, including teams
+they have not joined. These endpoints expose no email, work content or work
+aggregate. Organization scope is always enforced. Project/task/comment content
+and its search/aggregates require team membership or organization administration
+when delivered in M4.
 
 TenantUnitOfWork uses interactive Prisma READ COMMITTED. Validate/lock identity
 and session, set_config user/org transaction-locally, acquire organization lock,

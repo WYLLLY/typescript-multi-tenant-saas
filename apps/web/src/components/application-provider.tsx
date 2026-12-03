@@ -16,10 +16,19 @@ import { createBrowserApi, type BrowserApi } from '../client/api';
 const CHANNEL = 'workspace-auth';
 const STORAGE_KEY = 'workspace-auth-epoch';
 
+export type LocalNavigationTarget =
+  '/login' | '/account' | '/organizations' | `/organizations/${string}`;
+
+function safeLocalTarget(target: LocalNavigationTarget): boolean {
+  if (['/login', '/account', '/organizations'].includes(target)) return true;
+  const uuid = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}';
+  return new RegExp(`^/organizations/${uuid}(?:/members|/teams/${uuid})?$`).test(target);
+}
+
 interface ApplicationContext {
   api: BrowserApi;
   invalidate: () => void;
-  navigate: (target: '/login' | '/account', announce?: boolean) => void;
+  navigate: (target: LocalNavigationTarget, announce?: boolean) => void;
 }
 
 const Context = createContext<ApplicationContext | null>(null);
@@ -52,7 +61,8 @@ export function ApplicationProvider({ children }: { children: ReactNode }) {
   }, [api, queryClient]);
 
   const navigate = useCallback(
-    (target: '/login' | '/account', announce = false) => {
+    (target: LocalNavigationTarget, announce = false) => {
+      if (!safeLocalTarget(target)) throw new Error('Unsupported local navigation target');
       if (navigating.current) return;
       navigating.current = true;
       invalidate();

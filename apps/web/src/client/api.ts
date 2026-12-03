@@ -14,6 +14,11 @@ export function isCancelled(error: unknown): boolean {
   return error instanceof Error && error.name === 'AbortError';
 }
 
+export interface MutationOptions {
+  ifMatch?: number;
+  idempotencyKey?: string;
+}
+
 /** One browser document owns this transport; it never stores tokens or identity. */
 export function createBrowserApi() {
   let generation = 0;
@@ -71,7 +76,23 @@ export function createBrowserApi() {
     get<T>(path: string, signal?: AbortSignal): Promise<T> {
       return execute<T>(path, { method: 'GET', signal }, generation);
     },
-    async mutate<T>(path: string, method: 'POST' | 'PATCH' | 'DELETE', body: unknown): Promise<T> {
+    async mutate<T>(
+      path: string,
+      method: 'POST' | 'PATCH' | 'DELETE',
+      body: unknown,
+      options: MutationOptions = {},
+    ): Promise<T> {
+      const mutationHeaders: Record<string, string> = { 'content-type': 'application/json' };
+      if (options.ifMatch !== undefined) {
+        if (!Number.isSafeInteger(options.ifMatch) || options.ifMatch < 1)
+          throw new ApiError(400, 'INVALID_VERSION');
+        mutationHeaders['if-match'] = `"${options.ifMatch}"`;
+      }
+      if (options.idempotencyKey !== undefined) {
+        if (!/^[A-Za-z0-9._:-]{16,128}$/.test(options.idempotencyKey))
+          throw new ApiError(400, 'INVALID_IDEMPOTENCY_KEY');
+        mutationHeaders['idempotency-key'] = options.idempotencyKey;
+      }
       const expected = generation;
       const csrf = await execute<{ csrfToken: string }>('/auth/csrf', { method: 'GET' }, expected);
       if (expected !== generation) throw new DOMException('Context changed', 'AbortError');
@@ -81,7 +102,7 @@ export function createBrowserApi() {
         path,
         {
           method,
-          headers: { 'content-type': 'application/json', 'x-csrf-token': csrf.csrfToken },
+          headers: { ...mutationHeaders, 'x-csrf-token': csrf.csrfToken },
           body: JSON.stringify(body),
         },
         expected,

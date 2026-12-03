@@ -1,3 +1,7 @@
+// Complete structural model introspected from the local synthetic database.
+// Reviewed SQL migrations remain authoritative for RLS, grants, checks, the
+// deferred owner FK and expression/partial indexes. No preview feature needed.
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -6,51 +10,377 @@ datasource db {
   provider = "postgresql"
 }
 
-// Models grow with reviewed migrations; SQL owns RLS and composite constraints.
 model User {
-  id                String    @id @default(uuid()) @db.Uuid
-  email             String    @unique
-  displayName       String    @map("display_name")
-  passwordHash      String    @map("password_hash")
-  verifiedAt        DateTime? @map("verified_at") @db.Timestamptz
-  credentialVersion Int       @default(1) @map("credential_version")
-  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  id                       String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                    String                    @unique
+  displayName              String                    @map("display_name")
+  passwordHash             String                    @map("password_hash")
+  verifiedAt               DateTime?                 @map("verified_at") @db.Timestamptz(6)
+  credentialVersion        Int                       @default(1) @map("credential_version")
+  createdAt                DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  billingOperations        BillingOperation[]
+  comments                 Comment[]
+  idempotencyRecords       IdempotencyRecord[]
+  invitations              Invitation[]
+  memberships              Membership[]
+  oneTimeTokens            OneTimeToken[]
+  organizationCreationKeys OrganizationCreationKey[]
+  organizations            Organization[]
+  sessions                 Session[]
+  tasks                    Task[]
 
   @@map("users")
 }
 
 model Organization {
-  id          String   @id @default(uuid()) @db.Uuid
-  name        String
-  slug        String   @unique
-  ownerUserId String   @map("owner_user_id") @db.Uuid
-  version     Int      @default(1)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id                       String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                     String
+  slug                     String                    @unique
+  ownerUserId              String                    @map("owner_user_id") @db.Uuid
+  version                  Int                       @default(1)
+  nextTaskNumber           Int                       @default(1) @map("next_task_number")
+  createdAt                DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  auditEvents              AuditEvent[]
+  billingAccounts          BillingAccount?
+  billingOperations        BillingOperation[]
+  idempotencyRecords       IdempotencyRecord[]
+  invitations              Invitation[]
+  memberships              Membership[]              @relation("memberships_organization_idToorganizations")
+  organizationCreationKeys OrganizationCreationKey[]
+  ownerMembership          Membership                @relation("organizations_id_owner_user_idTomemberships", fields: [id, ownerUserId], references: [organizationId, userId], onDelete: NoAction, onUpdate: NoAction, map: "organization_owner_membership")
+  owner                    User                      @relation(fields: [ownerUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  projects                 Project[]
+  teams                    Team[]
 
+  @@unique([id, ownerUserId], map: "organizations_id_owner_user_id_key")
   @@map("organizations")
 }
 
 model Membership {
-  organizationId String   @map("organization_id") @db.Uuid
-  userId         String   @map("user_id") @db.Uuid
-  role           String
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  organizationId    String        @map("organization_id") @db.Uuid
+  userId            String        @map("user_id") @db.Uuid
+  role              String
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  version           Int           @default(1)
+  updatedAt         DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  organization      Organization  @relation("memberships_organization_idToorganizations", fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user              User          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  ownedOrganization Organization? @relation("organizations_id_owner_user_idTomemberships")
+  teamMembers       TeamMember[]
 
   @@id([organizationId, userId])
   @@map("memberships")
 }
 
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model Project {
-  id             String    @id @default(uuid()) @db.Uuid
-  organizationId String    @map("organization_id") @db.Uuid
-  teamId         String    @map("team_id") @db.Uuid
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  teamId         String       @map("team_id") @db.Uuid
   title          String
-  description    String    @default("")
-  archivedAt     DateTime? @map("archived_at") @db.Timestamptz
-  version        Int       @default(1)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+  description    String       @default("")
+  archivedAt     DateTime?    @map("archived_at") @db.Timestamptz(6)
+  version        Int          @default(1)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  team           Team         @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  tasks          Task[]
 
   @@unique([organizationId, id])
+  @@unique([organizationId, teamId, id])
+  @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)], map: "projects_page")
   @@map("projects")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model AuditEvent {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  actorType      String       @map("actor_type")
+  actorId        String?      @map("actor_id") @db.Uuid
+  action         String
+  resourceType   String       @map("resource_type")
+  resourceId     String?      @map("resource_id") @db.Uuid
+  summary        Json         @default("{}")
+  requestId      String?      @map("request_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)], map: "audit_page")
+  @@map("audit_events")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model BillingAccount {
+  organizationId      String       @id @map("organization_id") @db.Uuid
+  customerId          String?      @unique @map("customer_id")
+  subscriptionId      String?      @unique @map("subscription_id")
+  plan                String       @default("FREE")
+  status              String       @default("free")
+  periodEnd           DateTime?    @map("period_end") @db.Timestamptz(6)
+  delinquencySince    DateTime?    @map("delinquency_since") @db.Timestamptz(6)
+  lastSyncedAt        DateTime?    @map("last_synced_at") @db.Timestamptz(6)
+  syncGeneration      Int          @default(0) @map("sync_generation")
+  leaseFence          Int          @default(0) @map("lease_fence")
+  leaseUntil          DateTime?    @map("lease_until") @db.Timestamptz(6)
+  checkoutOperationId String?      @map("checkout_operation_id") @db.Uuid
+  organization        Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("billing_accounts")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model BillingOperation {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String       @map("organization_id") @db.Uuid
+  actorId         String       @map("actor_id") @db.Uuid
+  kind            String
+  state           String
+  idempotencyKey  String       @unique @map("idempotency_key")
+  requestHash     String       @map("request_hash")
+  providerId      String?      @map("provider_id")
+  encryptedResult String?      @map("encrypted_result")
+  expiresAt       DateTime?    @map("expires_at") @db.Timestamptz(6)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  actor           User         @relation(fields: [actorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("billing_operations")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Comment {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  taskId         String    @map("task_id") @db.Uuid
+  authorUserId   String    @map("author_user_id") @db.Uuid
+  authorName     String    @map("author_name")
+  body           String
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+  editedAt       DateTime? @map("edited_at") @db.Timestamptz(6)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  author         User      @relation(fields: [authorUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  task           Task      @relation(fields: [organizationId, taskId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([organizationId, taskId, createdAt(sort: Desc), id(sort: Desc)], map: "comments_page")
+  @@map("comments")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model IdempotencyRecord {
+  organizationId String       @map("organization_id") @db.Uuid
+  actorId        String       @map("actor_id") @db.Uuid
+  route          String
+  key            String
+  requestHash    String       @map("request_hash")
+  result         Json
+  expiresAt      DateTime     @map("expires_at") @db.Timestamptz(6)
+  actor          User         @relation(fields: [actorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([organizationId, actorId, route, key])
+  @@map("idempotency_records")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Invitation {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  email          String
+  role           String
+  tokenHash      String       @unique @map("token_hash")
+  status         String       @default("PENDING")
+  expiresAt      DateTime     @map("expires_at") @db.Timestamptz(6)
+  inviterId      String       @map("inviter_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  inviter        User         @relation(fields: [inviterId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("invitations")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model OneTimeToken {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  purpose           String
+  tokenHash         String    @unique @map("token_hash")
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt            DateTime? @map("used_at") @db.Timestamptz(6)
+  credentialVersion Int       @map("credential_version")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user              User      @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("one_time_tokens")
+}
+
+model OrganizationCreationKey {
+  actorId        String        @map("actor_id") @db.Uuid
+  key            String
+  requestHash    String        @map("request_hash")
+  organizationId String?       @map("organization_id") @db.Uuid
+  expiresAt      DateTime      @map("expires_at") @db.Timestamptz(6)
+  actor          User          @relation(fields: [actorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([actorId, key])
+  @@map("organization_creation_keys")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model OutboxJob {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String?   @map("organization_id") @db.Uuid
+  kind             String
+  encryptedPayload String    @map("encrypted_payload")
+  state            String    @default("PENDING")
+  attempts         Int       @default(0)
+  availableAt      DateTime  @default(now()) @map("available_at") @db.Timestamptz(6)
+  leaseUntil       DateTime? @map("lease_until") @db.Timestamptz(6)
+  leaseFence       Int       @default(0) @map("lease_fence")
+  lastError        String?   @map("last_error")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  queueName        String    @default("mail") @map("queue_name")
+
+  @@index([state, availableAt], map: "jobs_pending")
+  @@index([queueName, state, availableAt], map: "outbox_queue_ready")
+  @@map("outbox_jobs")
+}
+
+model PreSession {
+  tokenHash String   @id @map("token_hash")
+  csrfToken String   @map("csrf_token")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+
+  @@map("presessions")
+}
+
+model RateLimit {
+  bucket   String   @id
+  attempts Int
+  resetAt  DateTime @map("reset_at") @db.Timestamptz(6)
+
+  @@map("rate_limits")
+}
+
+model SecurityEvent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  action    String
+  userId    String?  @map("user_id") @db.Uuid
+  requestId String?  @map("request_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("security_events")
+}
+
+model Session {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tokenHash         String    @unique @map("token_hash")
+  userId            String    @map("user_id") @db.Uuid
+  credentialVersion Int       @map("credential_version")
+  csrfToken         String    @map("csrf_token")
+  reauthenticatedAt DateTime? @map("reauthenticated_at") @db.Timestamptz(6)
+  idleExpiresAt     DateTime  @map("idle_expires_at") @db.Timestamptz(6)
+  absoluteExpiresAt DateTime  @map("absolute_expires_at") @db.Timestamptz(6)
+  lastSeenAt        DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user              User      @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId], map: "sessions_user_idx")
+  @@map("sessions")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model Task {
+  id                 String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String      @map("organization_id") @db.Uuid
+  teamId             String      @map("team_id") @db.Uuid
+  projectId          String      @map("project_id") @db.Uuid
+  number             Int
+  title              String
+  description        String      @default("")
+  status             String      @default("TODO")
+  priority           String      @default("MEDIUM")
+  dueDate            DateTime?   @map("due_date") @db.Date
+  assigneeUserId     String?     @map("assignee_user_id") @db.Uuid
+  createdByUserId    String      @map("created_by_user_id") @db.Uuid
+  deletedAt          DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  version            Int         @default(1)
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  comments           Comment[]
+  createdBy          User        @relation(fields: [createdByUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assigneeTeamMember TeamMember? @relation(fields: [organizationId, teamId, assigneeUserId], references: [organizationId, teamId, userId], onDelete: Restrict, onUpdate: NoAction)
+  projects           Project     @relation(fields: [organizationId, teamId, projectId], references: [organizationId, teamId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, number])
+  @@index([organizationId, status, priority, dueDate], map: "tasks_filter")
+  @@index([organizationId, projectId, createdAt(sort: Desc), id(sort: Desc)], map: "tasks_page")
+  @@map("tasks")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model TeamMember {
+  organizationId String     @map("organization_id") @db.Uuid
+  teamId         String     @map("team_id") @db.Uuid
+  userId         String     @map("user_id") @db.Uuid
+  tasks          Task[]
+  team           Team       @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships    Membership @relation(fields: [organizationId, userId], references: [organizationId, userId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([organizationId, teamId, userId])
+  @@map("team_members")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Team {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  name           String
+  archivedAt     DateTime?    @map("archived_at") @db.Timestamptz(6)
+  version        Int          @default(1)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  projects       Project[]
+  teamMembers    TeamMember[]
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([organizationId, id])
+  @@map("teams")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model WebhookInbox {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  account        String
+  liveMode       Boolean   @map("live_mode")
+  eventId        String    @map("event_id")
+  eventType      String    @map("event_type")
+  customerId     String?   @map("customer_id")
+  organizationId String?   @map("organization_id") @db.Uuid
+  payload        Json
+  state          String    @default("PENDING")
+  attempts       Int       @default(0)
+  availableAt    DateTime  @default(now()) @map("available_at") @db.Timestamptz(6)
+  leaseUntil     DateTime? @map("lease_until") @db.Timestamptz(6)
+  leaseFence     Int       @default(0) @map("lease_fence")
+  lastError      String?   @map("last_error")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([account, liveMode, eventId])
+  @@index([state, availableAt], map: "inbox_pending")
+  @@map("webhook_inbox")
 }
