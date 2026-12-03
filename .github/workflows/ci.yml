@@ -1,0 +1,29 @@
+name: Local-foundation-verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+      - run: pnpm setup:local
+      - run: docker compose up -d --wait db mail
+      - run: pnpm db:provision && pnpm db:migrate && pnpm db:generate
+      - run: pnpm typecheck && pnpm lint && pnpm format:check
+      - run: pnpm test:unit && pnpm test:integration
+      - run: pnpm build
+      - if: always()
+        run: docker compose down

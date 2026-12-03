@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "rootDir": "../..",
+    "outDir": "../../dist",
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "../../apps/worker/src/**/*.ts", "../../packages/**/*.ts"],
+  "exclude": ["../../node_modules", "../../dist"]
+}

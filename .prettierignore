@@ -1,0 +1,10 @@
+node_modules
+.pnpm-store
+dist
+.next
+pnpm-lock.yaml
+coverage
+test-results
+playwright-report
+.local
+**/next-env.d.ts

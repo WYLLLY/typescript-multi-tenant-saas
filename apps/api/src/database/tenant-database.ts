@@ -1,0 +1,115 @@
+import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+
+export type TenantTransaction = Prisma.TransactionClient;
+
+export class TenantDatabase {
+  private readonly client: PrismaClient;
+  constructor(url: string, poolSize = 8) {
+    this.client = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url, max: poolSize }),
+    });
+  }
+  run<T>(
+    userId: string,
+    organizationId: string | null,
+    exclusive: boolean,
+    work: (tx: TenantTransaction) => Promise<T>,
+  ): Promise<T> {
+    return this.client.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET LOCAL lock_timeout='2s'`;
+        await tx.$queryRaw`SELECT set_config('app.user_id',${userId},true), set_config('app.organization_id',${organizationId ?? ''},true)`;
+        if (organizationId) {
+          const locked = exclusive
+            ? await tx.$queryRaw<
+                { id: string }[]
+              >`SELECT id FROM organizations WHERE id=${organizationId}::uuid FOR UPDATE`
+            : await tx.$queryRaw<
+                { id: string }[]
+              >`SELECT id FROM organizations WHERE id=${organizationId}::uuid FOR SHARE`;
+          // READ COMMITTED: this is a NEW statement/snapshot after any lock wait.
+          const member = await tx.$queryRaw<
+            { role: string }[]
+          >`SELECT role FROM memberships WHERE organization_id=${organizationId}::uuid AND user_id=${userId}::uuid`;
+          if (!locked.length || !member.length)
+            throw Object.assign(new Error('Resource not found'), {
+              status: 404,
+              code: 'NOT_FOUND',
+            });
+        }
+        return work(tx);
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        maxWait: 5000,
+        timeout: 10000,
+      },
+    );
+  }
+  async readiness(): Promise<boolean> {
+    const [row] = await this.client.$queryRaw<{ ok: boolean }[]>`
+      SELECT NOT r.rolsuper AND NOT r.rolbypassrls
+       AND (SELECT count(*)=12 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+         WHERE n.nspname='public' AND c.relname IN ('organizations','memberships','teams','team_members','invitations','projects','tasks','comments','audit_events','billing_accounts','billing_operations','idempotency_records')
+         AND c.relrowsecurity AND c.relforcerowsecurity AND pg_get_userbyid(c.relowner)<>current_user)
+       AND NOT EXISTS (
+         SELECT 1 FROM (VALUES
+          ('organizations','SELECT,UPDATE'),('memberships','SELECT,INSERT,UPDATE,DELETE'),
+          ('teams','SELECT,INSERT,UPDATE,DELETE'),('team_members','SELECT,INSERT,UPDATE,DELETE'),
+          ('invitations','SELECT,INSERT,UPDATE,DELETE'),('projects','SELECT,INSERT,UPDATE,DELETE'),
+          ('tasks','SELECT,INSERT,UPDATE,DELETE'),('comments','SELECT,INSERT,UPDATE,DELETE'),
+          ('idempotency_records','SELECT,INSERT,UPDATE,DELETE'),('audit_events','SELECT,INSERT'),
+          ('billing_accounts','SELECT'),('billing_operations','SELECT,INSERT')
+         ) AS required(tab,privileges)
+         CROSS JOIN LATERAL unnest(string_to_array(required.privileges,',')) AS p(privilege)
+         WHERE NOT has_table_privilege(current_user,format('public.%I',required.tab),p.privilege)
+       )
+       AND NOT has_table_privilege(current_user,'public.audit_events','DELETE')
+       AND (SELECT count(*)=12 FROM pg_policies WHERE schemaname='public' AND policyname='tenant'
+         AND tablename IN ('organizations','memberships','teams','team_members','invitations','projects','tasks','comments','audit_events','billing_accounts','billing_operations','idempotency_records')
+         AND roles @> ARRAY['p9_tenant']::name[] AND qual IS NOT NULL AND with_check IS NOT NULL)
+       AND to_regprocedure('public.is_member(uuid)') IS NOT NULL
+       AND to_regprocedure('public.create_organization(text,text)') IS NOT NULL AS ok
+      FROM pg_roles r WHERE r.rolname=current_user`;
+    if (row?.ok !== true) return false;
+    const [helpers] = await this.client.$queryRaw<{ ok: boolean }[]>`
+      SELECT bool_and(COALESCE(p.prosecdef AND owner.rolname=required.owner
+        AND NOT owner.rolcanlogin AND NOT owner.rolsuper AND owner.rolbypassrls
+        AND has_function_privilege(current_user,p.oid,'EXECUTE')
+        AND NOT EXISTS(SELECT 1 FROM aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a
+          WHERE a.grantee=0 AND a.privilege_type='EXECUTE'),false)) AS ok
+      FROM (VALUES ('public.is_member(uuid)','p9_policy'),('public.my_organizations()','p9_policy'),
+        ('public.resolve_invitation(text)','p9_policy'),('public.create_organization(text,text)','p9_bootstrap')) required(signature,owner)
+      LEFT JOIN pg_proc p ON p.oid=to_regprocedure(required.signature)
+      LEFT JOIN pg_roles owner ON owner.oid=p.proowner`;
+    if (helpers?.ok !== true) return false;
+    const [grants] = await this.client.$queryRaw<{ ok: boolean }[]>`
+      SELECT NOT EXISTS(
+        SELECT 1 FROM (VALUES
+          ('p9_policy','memberships','SELECT'),('p9_policy','organizations','SELECT'),
+          ('p9_policy','invitations','SELECT'),('p9_bootstrap','organizations','INSERT'),
+          ('p9_bootstrap','memberships','INSERT'),('p9_bootstrap','billing_accounts','INSERT'),
+          ('p9_bootstrap','audit_events','INSERT')) required(role,tab,privilege)
+        WHERE NOT has_table_privilege(required.role,format('public.%I',required.tab),required.privilege)
+      ) AND has_column_privilege('p9_policy','users','id','SELECT')
+        AND has_column_privilege('p9_policy','users','email','SELECT')
+        AND has_column_privilege('p9_policy','users','verified_at','SELECT')
+        AND has_column_privilege('p9_bootstrap','users','id','SELECT')
+        AND has_column_privilege('p9_bootstrap','users','verified_at','SELECT')
+        AND has_function_privilege('p9_policy','public.context_user()','EXECUTE')
+        AND has_function_privilege('p9_bootstrap','public.context_user()','EXECUTE')
+        AND has_function_privilege(current_user,'public.context_user()','EXECUTE')
+        AND has_function_privilege(current_user,'public.context_org()','EXECUTE')
+        AND has_schema_privilege(current_user,'public','USAGE')
+        AND has_schema_privilege('p9_policy','public','USAGE')
+        AND has_schema_privilege('p9_bootstrap','public','USAGE') AS ok`;
+    return grants?.ok === true;
+  }
+  async close() {
+    await this.client.$disconnect();
+  }
+  async onModuleDestroy() {
+    await this.close();
+  }
+}

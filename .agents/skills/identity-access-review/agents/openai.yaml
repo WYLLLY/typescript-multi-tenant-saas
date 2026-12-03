@@ -1,0 +1,6 @@
+interface:
+  display_name: 'Identity and Access Review'
+  short_description: 'Check sessions, CSRF, recovery and RBAC races'
+  default_prompt: 'Use $identity-access-review for the current authorized Project 9 task.'
+policy:
+  allow_implicit_invocation: true

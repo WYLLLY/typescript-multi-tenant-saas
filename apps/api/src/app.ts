@@ -1,0 +1,85 @@
+import 'reflect-metadata';
+import { Controller, Get, Module, Inject, ServiceUnavailableException } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
+import type { Request, Response, NextFunction } from 'express';
+import { TenantDatabase } from './database/tenant-database';
+
+@Controller('api/v1/health')
+class HealthController {
+  constructor(@Inject(TenantDatabase) private readonly db: TenantDatabase) {}
+  @Get('live') live() {
+    return { status: 'ok' };
+  }
+  @Get('ready') async ready() {
+    let ready = false;
+    try {
+      ready = await this.db.readiness();
+    } catch {
+      /* Dependency failure closes readiness without leaking DB errors. */
+    }
+    if (!ready)
+      throw new ServiceUnavailableException('Database security prerequisites unavailable');
+    return { status: 'ready' };
+  }
+}
+@Module({
+  controllers: [HealthController],
+  providers: [
+    {
+      provide: TenantDatabase,
+      useFactory: () => new TenantDatabase(process.env.TENANT_DATABASE_URL!),
+    },
+  ],
+})
+class AppModule {}
+
+export async function createApi() {
+  if (
+    !process.env.BFF_TOKEN ||
+    process.env.BFF_TOKEN.length < 32 ||
+    !process.env.TENANT_DATABASE_URL
+  ) {
+    throw new Error('Missing API security configuration');
+  }
+  const app = await NestFactory.create(AppModule, { logger: false, rawBody: true });
+  const express = app.getHttpAdapter().getInstance();
+  express.set('trust proxy', false);
+  express.disable('x-powered-by');
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const requestId = randomUUID();
+    res.setHeader('X-Request-ID', requestId);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Vary', 'Cookie');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    const expected = Buffer.from(process.env.BFF_TOKEN!);
+    const supplied = Buffer.from(req.get('X-BFF-Token') ?? '');
+    if (req.path === '/webhooks/stripe' && req.method === 'POST') return next();
+    if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+      res.status(401).json({
+        type: 'about:blank',
+        title: 'Unauthorized',
+        status: 401,
+        code: 'BFF_REQUIRED',
+        requestId,
+      });
+      return;
+    }
+    if (
+      !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
+      req.get('Origin') !== process.env.PUBLIC_ORIGIN
+    ) {
+      res.status(403).json({
+        type: 'about:blank',
+        title: 'Forbidden',
+        status: 403,
+        code: 'ORIGIN_INVALID',
+        requestId,
+      });
+      return;
+    }
+    next();
+  });
+  app.enableShutdownHooks();
+  return app;
+}

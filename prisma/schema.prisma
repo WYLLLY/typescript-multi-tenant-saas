@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Models grow with reviewed migrations; SQL owns RLS and composite constraints.
+model User {
+  id                String    @id @default(uuid()) @db.Uuid
+  email             String    @unique
+  displayName       String    @map("display_name")
+  passwordHash      String    @map("password_hash")
+  verifiedAt        DateTime? @map("verified_at") @db.Timestamptz
+  credentialVersion Int       @default(1) @map("credential_version")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("users")
+}
+
+model Organization {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String   @unique
+  ownerUserId String   @map("owner_user_id") @db.Uuid
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("organizations")
+}
+
+model Membership {
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  role           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@id([organizationId, userId])
+  @@map("memberships")
+}
+
+model Project {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  teamId         String    @map("team_id") @db.Uuid
+  title          String
+  description    String    @default("")
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+
+  @@unique([organizationId, id])
+  @@map("projects")
+}
