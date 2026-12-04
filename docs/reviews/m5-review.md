@@ -9,9 +9,19 @@ and HTTPS only. No external Stripe service, payment or offensive testing.
 The independent read-only reviewer inspected billing admission, constrained SQL
 roles, reservation FK, provider simulator, raw webhook ingestion, generation and
 lease fencing, reconciliation, shared entitlements, generated contracts and UI.
-The author did not approve its own changes. Preliminary final-source review found
-no remaining blocking issue. Immutable candidate review is pending; this report
-does not yet assert approval of a commit SHA.
+The author did not approve its own changes. Final independent verdict:
+**APPROVE** for immutable implementation candidate
+`a96bc0ead29add4b17227b9fe87f83f946a59e39`, based on
+`3fedf8db7d2a0161f1fc976c4e18c296e8df2338`. No remaining blocking issue was
+identified. The reviewer independently checked the clean checkout and 173 source/
+config/test blobs plus 2 public OpenAPI artifacts against the compiled snapshot.
+Tests were executed by the parent; the reviewer examined that evidence read-only.
+
+This report is recorded afterward in a documentation-only follow-up commit. Its
+exact delivery SHA requires a separate independent confirmation, recorded with
+the final evidence in ignored `.local/m5-commit-proof.json` and the handoff.
+Implementation, migration, configuration, contract and test bytes must remain
+identical to the approved and tested candidate.
 
 Resolved findings and verification:
 
@@ -22,7 +32,7 @@ Resolved findings and verification:
 - Queue claims are locked and fenced completion is required atomically with
   projection/audit/follow-up. Apply-stage lease loss rolls back every side effect.
 - Expired checkout/portal operations become terminal; reservations release only
-  after canonical evidence. Unknown creation outcomes survive24hours and replay.
+  after canonical evidence. Unknown creation outcomes survive 24 hours and replay.
 - Historical completed checkout actions bind their subscription and cannot
   mutate a replacement subscription. Ambiguous live subscriptions freeze growth
   and fail rather than selecting one arbitrarily.
@@ -53,10 +63,10 @@ All commands use the existing standalone Node24 runtime without global changes.
 | `pnpm build:isolated`                                                | PASS, `.local/production-build-a5biGG`                     |
 | Source integrity                                                     | PASS173 non-doc source/config/test hashes equal snapshot   |
 | Redacted secret scan                                                 | PASS186 Git-eligible project files,1.21MB, no leaks        |
-| Immutable SHA independent verdict                                    | Pending final candidate                                    |
+| Immutable implementation SHA independent verdict                     | APPROVE — a96bc0ead29add4b17227b9fe87f83f946a59e39         |
 
-The browser total comprises51 UI contract cases with selected mocked responses
-and8 actual network/transport/identity/organization/work/billing cases. The actual
+The browser total comprises 51 UI contract cases with selected mocked responses
+and 8 actual network/transport/identity/organization/work/billing cases. The actual
 billing journey has no response interception and covers reauth,202/PENDING,
 OPEN/Free, signed projection/Pro, portal grace and cancellation, preserved teams,
 quota/member denials and direct signed webhook deduplication/refusals.

@@ -11,7 +11,7 @@ All examples and test identities are synthetic. Status is evidence-based.
 | M2        | PASS — local       | Independent APPROVE; final 48unit/59PG/14browser PASS on built local runtimes, Mailpit real, build/typecheck/lint/format PASS                              |
 | M3        | PASS — local       | Independent APPROVE; final 51unit/81PG/24browser PASS on built local API/worker/Next; four-role Mailpit journey; build/typecheck/lint/format/secrets PASS  |
 | M4        | PASS — local       | Independent APPROVE;59unit/contract,102PG,42Chromium PASS on isolated production snapshot; source hashes match; no M5 or remote action                     |
-| M5        | IN PROGRESS        | Simulation-only by explicit scope; full regression and exact-SHA independent review pending; real provider NOT RUN                                         |
+| M5        | PASS — simulation  | Independent exact-SHA APPROVE;72unit/137PG/59Chromium, isolated build/hash/secret checks PASS; real provider NOT RUN                                       |
 | M6        | NOT STARTED        | Depends relevant feature paths; may progress independently of provider access                                                                              |
 | M7        | NOT STARTED        | Final completion requires all mandatory gates                                                                                                              |
 
@@ -349,7 +349,7 @@ tests/integration/work.test.ts --maxWorkers=1` =>1 FAIL, actual seeded PG
   with the tested runtime/config/test snapshot and replay the suites on that HEAD;
   retain the ignored receipt rather than rewriting the immutable commit.
 
-## M5 — active simulation-only implementation
+## M5 — delivered locally, simulation only
 
 - Explicit new scope: M5 only, local/CI simulation and synthetic fixtures; no real
   Stripe/other provider service, live payments, purchase, deployment or exploit
@@ -482,3 +482,14 @@ tests/integration/work.test.ts --maxWorkers=1` =>1 FAIL, actual seeded PG
   commit and exact-SHA independent review are the remaining delivery gates;
   tests alone are not final approval. Compiled task services stopped cleanly
   after browser verification; pre-existing Compose dependencies preserved.
+
+- Independent exact-candidate review APPROVE for
+  a96bc0ead29add4b17227b9fe87f83f946a59e39 (base3fedf8d). Reviewer independently
+  verified the clean checkout,173 immutable source/config/test hashes and2 public
+  OpenAPI artifacts against the compiled snapshot, and examined the parent's
+  complete executed evidence. Reviewer did not execute tests or edit files.
+- This final documentation record changes no implementation, migration, contract,
+  runtime configuration or test byte. Its own immutable follow-up SHA also needs
+  independent confirmation before handoff; the final binding and evidence are
+  retained in ignored .local/m5-commit-proof.json, without rewriting commits.
+  Stop at the approved local M5 candidate. No push, merge, deployment or M6.

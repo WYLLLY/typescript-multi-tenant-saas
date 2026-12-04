@@ -14,8 +14,9 @@ independent reviews: tenant isolation, BFF, email verification, password recover
 opaque sessions and encrypted durable email delivery. M3 organization/team/
 invitation management passed its local acceptance and independent review.
 M4 projects, tasks, comments, scoped search and pagination passed local acceptance
-and independent review. M5 simulated billing is undergoing local acceptance;
-dashboards and real-provider verification remain outside the current increment.
+and independent review. M5 local simulated billing passed its local acceptance
+and independent review.
+Dashboards and real-provider verification remain outside this increment.
 See the evidence in
 [progress](docs/progress.md) and the [implementation reference](docs/technical-plan.md).
 
@@ -143,14 +144,14 @@ canonical synchronization can confirm Pro. No card input or payment occurs.
 
 The simulated portal offers payment failure, invoice paid, cancellation at period
 end, reactivation and immediate cancellation. Payment failure retains Pro during
-the first delinquency's72-hour grace; repeated failures do not extend it.
+the first delinquency's 72-hour grace; repeated failures do not extend it.
 Cancellation at period end keeps Pro while the synthetic subscription is active.
 Immediate cancellation returns Free and preserves existing teams/projects/tasks.
 Growth beyond the new limits is refused. A known-customer projection older than
-24hours freezes allocations even when no worker is running.
+24 hours freezes allocations even when no worker is running.
 
 Checkout reservations survive unknown outcomes and generic idempotency expiry.
-Workers reconcile every15minutes, use bounded retries and quarantine ambiguous
+Workers reconcile every 15 minutes, use bounded retries and quarantine ambiguous
 subscriptions or unmapped customers. Recovery must establish canonical simulator
 truth; never clear a reservation manually to force another checkout. The local
 replay command and its limits are documented in the simulation contract.
@@ -162,11 +163,16 @@ Seven local Codex skills live in `.agents/skills/`, with project rules in
 identity/RBAC, Stripe-test reliability, BFF/accessibility and verification.
 They grant no push, merge, deployment or external security-testing permission.
 
-Latest M4 local regression: **59 unit/contract, 102 PostgreSQL integration and
-42 Chromium browser cases PASS**, with an isolated API/worker/Next standalone
-production build, typecheck, lint, formatting and reproducible contracts PASS.
-The 42 browser cases include 35 UI contract cases with selected mocked responses,
-three actual transport cases and four actual identity/network/workspace/work
-cases. Evidence and independent review are in [progress](docs/progress.md) and
-[M4 review](docs/reviews/m4-review.md). These results do not establish remote M4
-CI, Stripe integration, a fresh dependency installation or deployment readiness.
+Latest M5 local regression: **72 unit/contract, 137 PostgreSQL integration and
+59 Chromium browser cases PASS**, with an isolated API/worker/Next standalone
+production build, typecheck, lint, formatting, generated contracts and redacted
+secret scans PASS. The 59 browser cases include 51 UI contract cases with selected
+mocked responses and 8 real network/transport/identity/organization/work/billing
+cases. The 173 source/config/test hashes and both public OpenAPI artifacts match the
+immutable implementation candidate and compiled snapshot.
+
+Evidence and independent review are in [progress](docs/progress.md) and
+[M5 review](docs/reviews/m5-review.md). M5 is **SIMULATION-ONLY**: Stripe external
+services were not contacted or verified. These results do not establish remote
+CI, a fresh dependency installation or deployment readiness. No M6 work or
+publication is included.
