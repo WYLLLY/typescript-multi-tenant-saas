@@ -16,7 +16,9 @@ invitation management passed its local acceptance and independent review.
 M4 projects, tasks, comments, scoped search and pagination passed local acceptance
 and independent review. M5 local simulated billing passed its local acceptance
 and independent review.
-Dashboards and real-provider verification remain outside this increment.
+M6 scoped dashboards, administrator audit and responsive accessibility passed
+local acceptance and independent review. Real-provider verification remains
+outside this increment.
 See the evidence in
 [progress](docs/progress.md) and the [implementation reference](docs/technical-plan.md).
 
@@ -109,6 +111,13 @@ journeys exercise PostgreSQL and actual local Mailpit delivery. Browser automati
 seeds isolated synthetic fixtures and cleans only its own records.
 RED/GREEN evidence and missing checks are recorded, not inferred from coverage.
 
+Real browser journeys share the local edge's network address and the unchanged
+authentication limits (30 requests per IP/action per 15-minute window). Repeated
+full runs in the same window can correctly return HTTP 429. Let that local window
+expire before the next complete replay; do not raise limits or disable the edge
+identity checks to make tests pass. The configured database/demo must stay local
+and synthetic.
+
 Create an account, open its verification email in Mailpit, confirm explicitly,
 then sign in. Organizations are separate URL-scoped workspaces. Owners/admins
 manage teams and ordinary membership; only owners control admin roles and
@@ -132,6 +141,36 @@ artifact covers M4 work endpoints, not undocumented earlier endpoints.
 The [simulation contract](docs/m5-contract.md) and generated
 [billing OpenAPI](docs/openapi-billing.json) cover M5, including its signed raw
 webhook entry. Billing UI types come from the same generated metadata.
+
+The [M6 insight contract](docs/m6-contract.md) and generated
+[dashboard/audit OpenAPI](docs/openapi-insights.json) describe three read-only
+endpoints. Their UI types also come from Nest metadata, with the same contract
+generation and drift checks.
+
+## Dashboards and audit demonstration
+
+Open **My dashboard** in an organization. Members and viewers see only active
+work in their teams; owners and administrators see organization-wide work. The
+cards show visible projects/tasks, UTC-overdue work and the full count of open
+assignments. The list shows up to five of your open tasks, earliest due first.
+Archived parents and deleted tasks are excluded. The plan summary reflects the
+server's current entitlement policy, including paused growth and grace deadlines.
+
+Owners and administrators can open **Administration** for current organization
+membership, pending invitations and active-work totals. **Audit log** supports
+exact action/resource/actor filters, inclusive UTC dates, page size and signed
+keyset pagination. Use **Apply audit filters**, **Next page** and **First page**;
+new activity appears on the first-page refresh. Audit results omit raw summaries,
+private resource contents and actor names/emails. Ordinary members cannot access
+the administrator endpoints, even by opening their URLs directly.
+
+Switch organizations to compare permitted work. Private requests are cancelled
+and their document cache is cleared on organization/principal transitions.
+The audit table has a keyboard-focusable scrolling region on narrow screens;
+forms have explicit labels and errors. Automated keyboard/axe checks at 360,
+768 and 1440 pixels complement real-network journeys and do not establish WCAG
+certification. Allocation limits are enforced separately by the server; a
+dashboard count is not permission to create another resource.
 
 ## Simulated billing demonstration
 
@@ -163,16 +202,16 @@ Seven local Codex skills live in `.agents/skills/`, with project rules in
 identity/RBAC, Stripe-test reliability, BFF/accessibility and verification.
 They grant no push, merge, deployment or external security-testing permission.
 
-Latest M5 local regression: **72 unit/contract, 137 PostgreSQL integration and
-59 Chromium browser cases PASS**, with an isolated API/worker/Next standalone
-production build, typecheck, lint, formatting, generated contracts and redacted
-secret scans PASS. The 59 browser cases include 51 UI contract cases with selected
-mocked responses and 8 real network/transport/identity/organization/work/billing
-cases. The 173 source/config/test hashes and both public OpenAPI artifacts match the
-immutable implementation candidate and compiled snapshot.
+Latest M6 local regression: **81 unit/contract, 150 PostgreSQL integration and
+81 Chromium browser cases PASS**, with an isolated API/worker/Next standalone
+production build, typecheck, lint, formatting, three generated contracts and
+redacted secret scans PASS. The 81 browser cases include 72 UI contract cases
+with selected mocked responses and 9 actual network/transport/identity/org/work/
+billing/insight cases. The 193 source/config/test hashes plus three public
+OpenAPI artifacts match the immutable candidate and compiled snapshot.
 
 Evidence and independent review are in [progress](docs/progress.md) and
-[M5 review](docs/reviews/m5-review.md). M5 is **SIMULATION-ONLY**: Stripe external
-services were not contacted or verified. These results do not establish remote
-CI, a fresh dependency installation or deployment readiness. No M6 work or
-publication is included.
+[M6 review](docs/reviews/m6-review.md). Billing remains **SIMULATION-ONLY**:
+Stripe external services were not contacted or verified. These results do not
+establish remote CI, a fresh dependency installation, WCAG certification or
+deployment readiness. No M7 work or publication is included.

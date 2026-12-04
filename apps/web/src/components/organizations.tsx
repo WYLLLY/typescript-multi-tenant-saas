@@ -35,7 +35,7 @@ export function OrganizationsPage() {
             Choose where you want to work, or create a separate space for a team.
           </p>
         </div>
-        <span className="plan-badge">Free plan</span>
+        <span className="plan-badge">Organization workspaces</span>
       </div>
       <div className="workspace-columns">
         <section aria-labelledby="organizations-list-title">
@@ -112,7 +112,9 @@ export function OrganizationOverview({ organizationId }: { organizationId: strin
             <section aria-labelledby="teams-title">
               <div className="section-heading">
                 <h2 id="teams-title">Teams</h2>
-                <span className="plan-badge">Free · 2 active teams</span>
+                <LocalLink className="plan-badge" href={`/organizations/${organizationId}/billing`}>
+                  View plan limits
+                </LocalLink>
               </div>
               {teams.isPending ? (
                 <LoadingResource label="teams" />

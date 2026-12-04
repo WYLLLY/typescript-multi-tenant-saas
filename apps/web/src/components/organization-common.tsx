@@ -43,7 +43,7 @@ export function organizationError(error: unknown): string {
     if (error.status === 428)
       return 'A current version is required. Reload the latest version before trying again.';
     if (error.status === 409 && error.code.includes('QUOTA'))
-      return 'Your Free plan limit has been reached. Existing data is preserved; remove unused allocations before trying again.';
+      return 'Your current plan limit has been reached. Existing data is preserved; remove unused allocations before trying again.';
     if (error.status === 409)
       return 'This action conflicts with the current organization state. Refresh before trying again.';
     if (error.status === 403 && error.code.includes('REAUTH'))

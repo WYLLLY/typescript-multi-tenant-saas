@@ -9,6 +9,7 @@ import { IdentityModule, ProblemFilter } from './identity';
 import { OrganizationsModule } from './organizations';
 import { WorkModule } from './work';
 import { BillingModule } from './billing';
+import { InsightsModule } from './insights';
 
 @Controller('api/v1/health')
 class HealthController {
@@ -29,7 +30,7 @@ class HealthController {
   }
 }
 @Module({
-  imports: [IdentityModule, OrganizationsModule, WorkModule, BillingModule],
+  imports: [IdentityModule, OrganizationsModule, WorkModule, BillingModule, InsightsModule],
   controllers: [HealthController],
   providers: [
     {

@@ -1,0 +1,677 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/organizations/{org}/dashboard": {
+      "get": {
+        "operationId": "InsightsController_dashboard",
+        "parameters": [
+          {
+            "name": "org",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["private, no-store"]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Current visible active work and confirmed billing policy; no query parameters.",
+        "tags": ["insights"]
+      }
+    },
+    "/api/v1/organizations/{org}/admin-dashboard": {
+      "get": {
+        "operationId": "InsightsController_admin",
+        "parameters": [
+          {
+            "name": "org",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["private, no-store"]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDashboardResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Organization aggregates for current OWNER or ADMIN only; no query parameters.",
+        "tags": ["insights"]
+      }
+    },
+    "/api/v1/organizations/{org}/audit-events": {
+      "get": {
+        "operationId": "InsightsController_audit",
+        "parameters": [
+          {
+            "name": "toDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "fromDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "actorType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["USER", "SYSTEM"]
+            }
+          },
+          {
+            "name": "resourceType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "pattern": "^[a-z0-9._-]{1,40}$"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[a-z0-9._-]{1,80}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "org",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["private, no-store"]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPageResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Bounded Problem Details; no private data or database errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Redacted admin audit, stable microsecond keyset, session/filter-bound signed cursor and 500000-byte response maximum.",
+        "tags": ["insights"]
+      }
+    }
+  },
+  "info": {
+    "title": "Workspace dashboard and audit API",
+    "description": "Authorized organization/team dashboards and redacted administrator audit reads.",
+    "version": "1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-session"
+      }
+    },
+    "schemas": {
+      "ProblemDetailsResponse": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "about:blank"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable machine-readable error code; no SQL or private payload."
+          },
+          "title": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["type", "status", "code", "title", "requestId"]
+      },
+      "DashboardTotalsResponse": {
+        "type": "object",
+        "properties": {
+          "projects": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tasks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "overdueTasks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "assignedToMe": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["projects", "tasks", "overdueTasks", "assignedToMe"]
+      },
+      "TaskStatusesResponse": {
+        "type": "object",
+        "properties": {
+          "TODO": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "IN_PROGRESS": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "DONE": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["TODO", "IN_PROGRESS", "DONE"]
+      },
+      "MyTaskResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "status": {
+            "type": "string",
+            "enum": ["TODO", "IN_PROGRESS", "DONE"]
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["LOW", "MEDIUM", "HIGH"]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "required": ["id", "projectId", "title", "status", "priority", "dueDate"]
+      },
+      "BillingLimitsResponse": {
+        "type": "object",
+        "properties": {
+          "members": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "teams": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "projects": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["members", "teams", "projects"]
+      },
+      "InsightBillingResponse": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": ["SIMULATION"]
+          },
+          "plan": {
+            "type": "string",
+            "enum": ["FREE", "PRO"]
+          },
+          "growthAllowed": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "enum": ["BILLING_STALE"],
+            "nullable": true
+          },
+          "limits": {
+            "$ref": "#/components/schemas/BillingLimitsResponse"
+          },
+          "graceEndsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "staleAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": ["mode", "plan", "growthAllowed", "reason", "limits", "graceEndsAt", "staleAt"]
+      },
+      "DashboardResponse": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scope": {
+            "type": "string",
+            "enum": ["VISIBLE_WORK"]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/DashboardTotalsResponse"
+          },
+          "taskStatuses": {
+            "$ref": "#/components/schemas/TaskStatusesResponse"
+          },
+          "myTasks": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyTaskResponse"
+            }
+          },
+          "billing": {
+            "$ref": "#/components/schemas/InsightBillingResponse"
+          }
+        },
+        "required": ["asOf", "scope", "totals", "taskStatuses", "myTasks", "billing"]
+      },
+      "AdminTotalsResponse": {
+        "type": "object",
+        "properties": {
+          "members": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pendingInvitations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activeTeams": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activeProjects": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activeTasks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "overdueTasks": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "members",
+          "pendingInvitations",
+          "activeTeams",
+          "activeProjects",
+          "activeTasks",
+          "overdueTasks"
+        ]
+      },
+      "AdminDashboardResponse": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scope": {
+            "type": "string",
+            "enum": ["ORGANIZATION"]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AdminTotalsResponse"
+          },
+          "taskStatuses": {
+            "$ref": "#/components/schemas/TaskStatusesResponse"
+          },
+          "billing": {
+            "$ref": "#/components/schemas/InsightBillingResponse"
+          }
+        },
+        "required": ["asOf", "scope", "totals", "taskStatuses", "billing"]
+      },
+      "AuditEventResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp with PostgreSQL microsecond precision."
+          },
+          "actorType": {
+            "type": "string",
+            "enum": ["USER", "SYSTEM"]
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "action": {
+            "type": "string"
+          },
+          "resourceType": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "actorType",
+          "actorId",
+          "action",
+          "resourceType",
+          "resourceId"
+        ]
+      },
+      "AuditPageResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEventResponse"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "maxLength": 2048,
+            "nullable": true
+          }
+        },
+        "required": ["items", "nextCursor"]
+      }
+    }
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ]
+}

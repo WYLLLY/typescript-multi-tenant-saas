@@ -33,6 +33,23 @@ function mutation(path: string, body = '{}', extra: HeadersInit = {}) {
 afterEach(() => vi.useRealTimers());
 
 describe('closed Next.js BFF transport', () => {
+  it.each(['dashboard', 'admin-dashboard', 'audit-events'])(
+    'keeps the M6 %s endpoint read-only and forwards authorization to Nest',
+    async (resource) => {
+      const path = `organizations/${organizationId}/${resource}`;
+      const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
+      const response = await proxyRequest(request(`${path}?limit=2`), path.split('/'), config, {
+        fetch: fetcher,
+      });
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toContain('no-store');
+      expect(String(fetcher.mock.calls[0]![0])).toContain(`${path}?limit=2`);
+      expect(
+        (await proxyRequest(mutation(path), path.split('/'), config, { fetch: fetcher })).status,
+      ).toBe(405);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+    },
+  );
   it('relays only POST for the local M5 simulator action without bypassing upstream authorization', async () => {
     const path = `organizations/${organizationId}/billing/simulation-events`;
     const fetcher = vi.fn().mockResolvedValue(jsonResponse({ state: 'QUEUED' }, { status: 202 }));

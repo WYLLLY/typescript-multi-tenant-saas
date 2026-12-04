@@ -244,7 +244,7 @@ test('real HTTPS workspaces: four roles, invitation delivery, isolation, quotas 
     await page.goto(`/organizations/${alpha}`);
     await page.getByLabel('Team name', { exact: true }).fill('Over quota');
     await page.getByRole('button', { name: 'Create team', exact: true }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Free plan limit' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'current plan limit' })).toBeVisible();
     await page.goto(`/organizations/${alpha}/teams/${team}`);
     await page.getByRole('button', { name: 'Archive team', exact: true }).click();
     const archive = page.getByRole('dialog', { name: 'Archive this team?' });

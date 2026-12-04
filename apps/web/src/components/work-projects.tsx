@@ -38,7 +38,9 @@ export function WorkProjectsPage({ organizationId }: { organizationId: string })
           <h1>Projects</h1>
           <p className="auth-description">A clear place for the work your team shares.</p>
         </div>
-        <span className="plan-badge">Free · 3 active projects</span>
+        <LocalLink className="plan-badge" href={`/organizations/${organizationId}/billing`}>
+          View plan limits
+        </LocalLink>
       </div>
       <OrganizationNavigation organizationId={organizationId} current="projects" />
       {organization.isPending ? (

@@ -57,6 +57,32 @@ test('authenticated organizations entry renders its heading and creation form', 
   await expect(page.getByText('No organizations yet.')).toBeVisible();
 });
 
+test('M6 plan labels do not infer a Free subscription or fixed quota outside billing', async ({
+  page,
+  context,
+}) => {
+  await identity(context, [organization]);
+  await context.route(`**/api/v1/organizations/${organizationId}`, (route) =>
+    route.fulfill({ json: organization }),
+  );
+  await context.route(`**/api/v1/organizations/${organizationId}/teams`, (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
+  await context.route(`**/api/v1/organizations/${organizationId}/projects?*`, (route) =>
+    route.fulfill({ json: { items: [], nextCursor: null } }),
+  );
+  await page.goto('/organizations');
+  await expect(page.getByRole('heading', { name: 'Organizations', exact: true })).toBeVisible();
+  await expect(page.getByText('Free plan', { exact: true })).toHaveCount(0);
+  await page.goto(`/organizations/${organizationId}`);
+  await expect(page.getByRole('heading', { name: 'Teams', exact: true })).toBeVisible();
+  await expect(page.getByText('Free · 2 active teams', { exact: true })).toHaveCount(0);
+  await page.goto(`/organizations/${organizationId}/projects`);
+  await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
+  await expect(page.getByText('Free · 3 active projects', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'View plan limits', exact: true })).toBeVisible();
+});
+
 test('manual creation retries keep an idempotency key until the payload changes', async ({
   page,
   context,
@@ -104,8 +130,8 @@ test('the organization overview displays a server quota conflict without pretend
   await expect(page.getByRole('heading', { name: 'Alpha Studio', exact: true })).toBeVisible();
   await page.getByLabel('Team name', { exact: true }).fill('Delivery');
   await page.getByRole('button', { name: 'Create team', exact: true }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Free plan limit' })).toContainText(
-    'Free plan limit',
+  await expect(page.getByRole('alert').filter({ hasText: 'current plan limit' })).toContainText(
+    'current plan limit',
   );
   await expect(page.getByText('No teams yet.')).toBeVisible();
 });
