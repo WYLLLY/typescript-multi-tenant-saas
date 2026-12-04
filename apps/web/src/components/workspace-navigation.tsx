@@ -95,7 +95,7 @@ export function OrganizationNavigation({
   current,
 }: {
   organizationId: string;
-  current: 'overview' | 'members' | 'team';
+  current: 'overview' | 'members' | 'team' | 'projects' | 'tasks';
 }) {
   return (
     <nav className="organization-nav" aria-label="Organization navigation">
@@ -110,6 +110,18 @@ export function OrganizationNavigation({
         aria-current={current === 'members' ? 'page' : undefined}
       >
         Members & invitations
+      </LocalLink>
+      <LocalLink
+        href={`/organizations/${organizationId}/projects`}
+        aria-current={current === 'projects' ? 'page' : undefined}
+      >
+        Projects
+      </LocalLink>
+      <LocalLink
+        href={`/organizations/${organizationId}/tasks`}
+        aria-current={current === 'tasks' ? 'page' : undefined}
+      >
+        Tasks
       </LocalLink>
     </nav>
   );

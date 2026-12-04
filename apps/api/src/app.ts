@@ -7,6 +7,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { TenantDatabase } from './database/tenant-database';
 import { IdentityModule, ProblemFilter } from './identity';
 import { OrganizationsModule } from './organizations';
+import { WorkModule } from './work';
 
 @Controller('api/v1/health')
 class HealthController {
@@ -27,7 +28,7 @@ class HealthController {
   }
 }
 @Module({
-  imports: [IdentityModule, OrganizationsModule],
+  imports: [IdentityModule, OrganizationsModule, WorkModule],
   controllers: [HealthController],
   providers: [
     {

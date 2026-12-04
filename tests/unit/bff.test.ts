@@ -33,6 +33,20 @@ function mutation(path: string, body = '{}', extra: HeadersInit = {}) {
 afterEach(() => vi.useRealTimers());
 
 describe('closed Next.js BFF transport', () => {
+  it.each([
+    `organizations/${organizationId}/tasks`,
+    `organizations/${organizationId}/projects/${taskId}/assignees`,
+  ])('forwards the M4 read-only work resource %s', async (path) => {
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
+    const response = await proxyRequest(request(`${path}?limit=25`), path.split('/'), config, {
+      fetch: fetcher,
+    });
+    expect(response.status).toBe(200);
+    expect(fetcher.mock.calls[0]![0]).toBe(`${config.apiOrigin}/api/v1/${path}?limit=25`);
+    const denied = await proxyRequest(mutation(path), path.split('/'), config, { fetch: fetcher });
+    expect(denied.status).toBe(405);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
   it('forwards a permitted API read to the fixed origin without caching', async () => {
     const fetcher = vi.fn().mockResolvedValue(jsonResponse({ id: 'alice' }));
     const response = await proxyRequest(request('me'), ['me'], config, { fetch: fetcher });

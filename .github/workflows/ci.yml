@@ -22,6 +22,7 @@ jobs:
       - run: pnpm setup:local
       - run: docker compose up -d --wait db mail
       - run: pnpm db:provision && pnpm db:migrate && pnpm db:generate
+      - run: pnpm contracts:check
       - run: pnpm typecheck && pnpm lint && pnpm format:check
       - run: pnpm test:unit && pnpm test:integration
       - run: pnpm build
