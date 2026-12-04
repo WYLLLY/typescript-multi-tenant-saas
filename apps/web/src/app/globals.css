@@ -1216,3 +1216,132 @@ select {
     width: 100%;
   }
 }
+/* M6: private dashboard and audit views. */
+.insight-statistics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.insight-statistics > div {
+  background: #fff;
+  border: 1px solid #d5dad6;
+  border-radius: 12px;
+  padding: 1.25rem;
+  min-width: 0;
+}
+.insight-statistics dt {
+  font-size: 0.9rem;
+  color: #47574d;
+}
+.insight-statistics dd {
+  margin: 0.6rem 0 0;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #163b2a;
+}
+.insight-panel {
+  background: #fff;
+  border: 1px solid #d5dad6;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin: 1.5rem 0;
+}
+.insight-panel h2 {
+  margin-top: 0;
+}
+.insight-panel p,
+.insight-note {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.insight-note {
+  color: #47574d;
+  font-size: 0.9rem;
+}
+.insight-task-list {
+  padding: 0;
+  list-style: none;
+}
+.insight-task-list li {
+  padding: 1rem 0;
+  border-top: 1px solid #d5dad6;
+}
+.insight-task-list a {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.insight-task-list span {
+  display: block;
+  margin-top: 0.5rem;
+  color: #47574d;
+}
+.insight-audit-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  align-items: end;
+  margin: 1.5rem 0;
+}
+.insight-audit-filters .form-field {
+  min-width: 0;
+  margin: 0;
+}
+.insight-audit-filters input,
+.insight-audit-filters select {
+  width: 100%;
+  min-width: 0;
+}
+.insight-audit-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid #d5dad6;
+  border-radius: 12px;
+  background: #fff;
+}
+.insight-audit-scroll:focus-visible {
+  outline: 3px solid #1d6848;
+  outline-offset: 3px;
+}
+.insight-audit-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  text-align: left;
+}
+.insight-audit-table caption {
+  text-align: left;
+  padding: 1rem;
+  color: #47574d;
+}
+.insight-audit-table th,
+.insight-audit-table td {
+  vertical-align: top;
+  padding: 1rem;
+  border-bottom: 1px solid #d5dad6;
+}
+.insight-audit-table code {
+  display: block;
+  font-size: 0.8rem;
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.insight-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+@media (max-width: 480px) {
+  .insight-statistics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .insight-statistics > div,
+  .insight-panel {
+    padding: 1rem;
+  }
+  .insight-audit-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

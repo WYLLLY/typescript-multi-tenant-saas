@@ -196,7 +196,7 @@ test('project quota conflicts stay visible and manual retry preserves the same c
   await page.getByLabel('Project title', { exact: true }).fill('Over quota');
   await page.getByLabel('Project team', { exact: true }).selectOption(team);
   await page.getByRole('button', { name: 'Create project', exact: true }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Free plan limit' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'current plan limit' })).toBeVisible();
   await page.getByRole('button', { name: 'Create project', exact: true }).click();
   await expect.poll(() => keys.length).toBe(2);
   expect(keys[1]).toBe(keys[0]);

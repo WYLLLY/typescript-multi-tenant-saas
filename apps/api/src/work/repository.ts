@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { TenantTransaction as Tx } from '../database/tenant-database';
 import type { CursorPosition, WorkQuery } from './rules';
 import { literalSearch } from './rules';
+import { workVisibility } from './visibility';
 import type { ProjectCreate, ProjectPatch, TaskCreate, TaskPatch } from './dto';
 export interface ProjectRow {
   id: string;
@@ -97,10 +98,6 @@ export class WorkRepository {
     );
     return row;
   }
-  private visibility(alias: string, org: string, user: string, admin: boolean) {
-    const a = Prisma.raw(alias);
-    return Prisma.sql`${a}.organization_id=${org}::uuid AND (${admin} OR EXISTS(SELECT 1 FROM team_members access WHERE access.organization_id=${org}::uuid AND access.team_id=${a}.team_id AND access.user_id=${user}::uuid))`;
-  }
   private pageWhere(alias: string, position: CursorPosition | undefined) {
     const a = Prisma.raw(alias);
     return position
@@ -115,7 +112,7 @@ export class WorkRepository {
     q: WorkQuery,
     position?: CursorPosition,
   ) {
-    const filters = [this.visibility('p', org, user, admin), this.pageWhere('p', position)];
+    const filters = [workVisibility('p', org, user, admin), this.pageWhere('p', position)];
     if (q.teamId) filters.push(Prisma.sql`p.team_id=${q.teamId}::uuid`);
     if (q.q)
       filters.push(
@@ -136,7 +133,7 @@ export class WorkRepository {
     position?: CursorPosition,
   ) {
     const filters = [
-      this.visibility('t', org, user, admin),
+      workVisibility('t', org, user, admin),
       Prisma.sql`t.deleted_at IS NULL`,
       this.pageWhere('t', position),
     ];

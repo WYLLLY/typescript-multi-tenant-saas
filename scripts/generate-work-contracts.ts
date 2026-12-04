@@ -7,6 +7,7 @@ import { format, resolveConfig } from 'prettier';
 import { createApi } from '../apps/api/src/app';
 import { WorkModule } from '../apps/api/src/work';
 import { BillingModule } from '../apps/api/src/billing';
+import { InsightsModule } from '../apps/api/src/insights';
 
 // Metadata generation must never discover credentials or contact a database.
 // These values exist in this process only; no .env file is loaded or modified.
@@ -45,13 +46,16 @@ async function main() {
     for (const target of [
       { name: 'work', title: 'Workspace M4 work API', module: WorkModule },
       { name: 'billing', title: 'Workspace SIMULATION billing API', module: BillingModule },
+      { name: 'insights', title: 'Workspace dashboard and audit API', module: InsightsModule },
     ]) {
       const config = new DocumentBuilder()
         .setTitle(target.title)
         .setDescription(
-          target.name === 'billing'
-            ? 'Local/CI synthetic billing only; authenticated BFF routes and signed raw webhook ingress. No external Stripe service.'
-            : 'Browser-facing BFF contracts for projects, tasks and plain-text comments.',
+          target.name === 'insights'
+            ? 'Authorized organization/team dashboards and redacted administrator audit reads.'
+            : target.name === 'billing'
+              ? 'Local/CI synthetic billing only; authenticated BFF routes and signed raw webhook ingress. No external Stripe service.'
+              : 'Browser-facing BFF contracts for projects, tasks and plain-text comments.',
         )
         .setVersion('1')
         .addCookieAuth('__Host-session', { type: 'apiKey', in: 'cookie' }, 'session')

@@ -95,10 +95,30 @@ export function OrganizationNavigation({
   current,
 }: {
   organizationId: string;
-  current: 'overview' | 'members' | 'team' | 'projects' | 'tasks' | 'billing';
+  current:
+    | 'overview'
+    | 'members'
+    | 'team'
+    | 'projects'
+    | 'tasks'
+    | 'billing'
+    | 'dashboard'
+    | 'admin'
+    | 'audit';
 }) {
+  const directory = useOrganizationDirectory();
+  const role = directory.data?.items.find(
+    (organization) => organization.id === organizationId,
+  )?.role;
+  const admin = role === 'OWNER' || role === 'ADMIN';
   return (
     <nav className="organization-nav" aria-label="Organization navigation">
+      <LocalLink
+        href={`/organizations/${organizationId}/dashboard`}
+        aria-current={current === 'dashboard' ? 'page' : undefined}
+      >
+        My dashboard
+      </LocalLink>
       <LocalLink
         href={`/organizations/${organizationId}`}
         aria-current={current === 'overview' ? 'page' : undefined}
@@ -129,6 +149,22 @@ export function OrganizationNavigation({
       >
         Billing
       </LocalLink>
+      {admin ? (
+        <>
+          <LocalLink
+            href={`/organizations/${organizationId}/admin`}
+            aria-current={current === 'admin' ? 'page' : undefined}
+          >
+            Administration
+          </LocalLink>
+          <LocalLink
+            href={`/organizations/${organizationId}/audit`}
+            aria-current={current === 'audit' ? 'page' : undefined}
+          >
+            Audit log
+          </LocalLink>
+        </>
+      ) : null}
     </nav>
   );
 }

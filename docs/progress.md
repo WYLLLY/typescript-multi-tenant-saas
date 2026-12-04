@@ -12,7 +12,7 @@ All examples and test identities are synthetic. Status is evidence-based.
 | M3        | PASS — local       | Independent APPROVE; final 51unit/81PG/24browser PASS on built local API/worker/Next; four-role Mailpit journey; build/typecheck/lint/format/secrets PASS  |
 | M4        | PASS — local       | Independent APPROVE;59unit/contract,102PG,42Chromium PASS on isolated production snapshot; source hashes match; no M5 or remote action                     |
 | M5        | PASS — simulation  | Independent exact-SHA APPROVE;72unit/137PG/59Chromium, isolated build/hash/secret checks PASS; real provider NOT RUN                                       |
-| M6        | NOT STARTED        | Depends relevant feature paths; may progress independently of provider access                                                                              |
+| M6        | IN PROGRESS        | Dashboard/audit scoped reads and responsive accessibility; exact-SHA review and full local regression required                                             |
 | M7        | NOT STARTED        | Final completion requires all mandatory gates                                                                                                              |
 
 ## Baseline — 2026-12-03
@@ -493,3 +493,104 @@ tests/integration/work.test.ts --maxWorkers=1` =>1 FAIL, actual seeded PG
   independent confirmation before handoff; the final binding and evidence are
   retained in ignored .local/m5-commit-proof.json, without rewriting commits.
   Stop at the approved local M5 candidate. No push, merge, deployment or M6.
+
+## M6 — active local dashboard and audit increment
+
+- Explicit new coordinator authorization: M6 ONLY, from exact main
+  2ccba48ffe70d1273e9365593bab208226eba3c5. Fetch verified that origin/main SHA
+  and tree af7a8dee9f71c3c18c56a6acc3bf5329a6b1bf5b equal the approved M5 tree.
+  Clean dedicated branch codex/m6-dashboards-audit created; prior M5 and project
+  setup branches preserved. Coordinator reports CI47336526446 SUCCESS; not
+  independently re-executed here. No push, deployment, external Stripe or M7.
+- Acceptance and API/UI ownership defined in docs/m6-contract.md. All dashboard
+  aggregates reuse work authorization before counting, single SQL snapshot and
+  current server UTC clock. Admin/audit require fresh OWNER/ADMIN; audit projects
+  an allowlist without raw summary/PII, strict normalized filters, microsecond
+  keyset and user/public-session/org/filter-bound expiring cursors. No schema or
+  role expansion expected. Modern responsive semantic UI remains read-only.
+- Independent read-only design pass found no blocker. Clarified500000-byte
+  audit page limit including cursor,503 for an individually oversized legacy
+  row, and live keyset semantics without a snapshot promise. Contract updated.
+- Backend actual HTTP/PG RED: current synthetic member GET /dashboard expected
+  200 received404,1FAIL/869ms before implementation. This is behavioral RED;
+  no environment/setup failure is counted. Final source/build/real HTTPS/full
+  regression and exact-SHA independent APPROVE remain required.
+- Parent transport coverage:44BFF unit PASS; three M6 GET paths remain read-only
+  and uncached, with no BFF domain permission logic added. Metadata consistency
+  actual RED:1FAIL/2PASS from undefined sessionCookie security scheme in generated
+  insights contract; backend declaration aligned to session, regeneration and
+  three contract tests GREEN. No runtime authorization weakening.
+- UI author captured actual missing dashboard heading RED1FAIL/5.7s through HTTPS
+  with explicit identity/org mocks. Parent separate plan-label RED1FAIL/5.8s
+  found unconditional Free plan text outside billing. Neutral workspace label and
+  links to confirmed Billing limits replace hardcoded Free quotas; focused2UI
+  GREEN2.6s, including current-plan quota conflict/recovery wording.
+- Backend focused13actualPG+3unit GREEN16cases/3.57s; role/team/org scope,
+  active-state exclusions, UTC/deadline policy, top5 vs full assignment count,
+  audit redaction/strict normalized filters/session-bound microsecond pagination,
+  observed Org waits then permission changes,500000-byte full JSON+cursor budget,
+  oversized-row503 and real lock-timeout503/retry. Read-only review no blocker;
+  SQL materialization width refinement is being replayed before source freeze.
+- Parent early actual M6 Chromium journey PASS1case/9.0s (9.6s command), no
+  response mocks. Through real Caddy/BFF/Nest/PG:4roles, active/archived/deleted
+  state exclusions and cross-team/org count differences, current assignments,
+  admin audit redaction/date/filter/keyset5+2/First/empty, an actual versioned
+  project edit appearing in audit, org switch, confirmed simulation billing,
+  keyboard and axe360/768/1440 without serious/critical findings. Source API and
+  web only, no worker or external service. Final isolated production replay is
+  still required. Extra event-ID uniqueness assertions will be replayed there.
+- Explicit quota-resumption instruction preserves the branch/base and all WIP.
+  Parent took over final verification after author quota stops; no source was
+  recreated or discarded. The intended narrow SQL projection refinement was
+  present (unused task descriptions no longer materialized) and is included in
+  final real-PG regression. UI principal/back/old-tab cases were also preserved.
+- Resumption infrastructure: local web/API processes had stopped; initial browser
+  invocation saw502 and was terminated, NOT a behavioral RED or successful test.
+  The existing filtered local launchers were restarted without workers. One
+  last UI file needed formatting; initial format FAIL corrected without changing
+  assertions. Contracts/format then PASS. Source unit81PASS/11files/2.74s,
+  typecheck and lint PASS.
+- Focused resumed Chromium:31PASS/33.7s (20 insight UI contracts,10 organization
+  UI contracts,1 actual insight journey). Actual M6 journey10.0s now verifies
+  event-ID union has7 distinct records across5+2 pages and First page restores
+  the original IDs. Delayed org/principal, back and old-tab cases pass. Review of
+  mobile audit and desktop dashboard screenshots found readable, bounded layouts.
+- Final frozen-source full PostgreSQL regression150PASS/12files/28.55s, all
+  prior M0–M5 cases included; no worker/server active. Final TypeScript, lint,
+  formatting, three generated contracts and whitespace checks PASS. Independent
+  complete source review no blocking finding, no tests run by reviewer. Isolated
+  production build and complete Chromium replay are next, then exact-SHA review.
+- First isolated build PASS at .local/production-build-cdVdHW. Full Chromium
+  initially79PASS/2FAIL: two older quota-message assertions still expected
+  Free plan limit, while both captured rendered alerts correctly said current
+  plan limit. Updated only those exact text assertions in organizations-real
+  and work-ui; quota/role/idempotency checks remain intact. Focused2PASS5.8s
+  afterward, lint/format/whitespace PASS. This is test maintenance, not a new
+  missing-business-behavior RED. No production implementation changed.
+- Rebuilt isolated final snapshot .local/production-build-1Fun5G successfully so
+  corrected test inputs are also bound to the same receipt.193 source/config/
+  test hashes plus3 public OpenAPI artifacts match current source and the final
+  snapshot; no .env copied. Dependencies copied locally, no fresh-install or
+  provider verification claim. No residual insights-browser fixtures remained
+  after the interrupted/focused runs (checked count0, no secrets read).
+- The second full browser replay on the final snapshot produced76PASS/5FAIL:
+  actual edge requests hit the unchanged15-minute IP budget after accumulated
+  prior runs (429), including CSRF and subsequent login entries. This is NOT a
+  dashboard authorization failure or PASS. Read-only rate metadata identified
+  the isolated Docker source172.18.0.1: csrf30/login29, natural reset17:31:32UTC.
+  No counters, thresholds, production config or assertions changed. Wait for
+  natural renewal, then execute one complete replay in a fresh window. README
+  records this local repeatability boundary. Snapshot source remains unchanged.
+
+- Final single full `pnpm test:e2e` after natural renewal: **81PASS/Chromium/1.0m**
+  on .local/production-build-1Fun5G. Distribution72 UI contract cases with selected
+  mocked responses and9 actual network/transport/identity/org/work/billing/insight
+  cases; actual M6 journey4.4s. All M0–M5 flows included. No rate counters reset,
+  allowances raised, checks bypassed or assertions weakened. The previously
+  failing cases pass in this complete run; prior failures remain recorded.
+- Redacted Gitleaks source scan PASS209 Git-eligible files/1.38MB/no leaks; ignored
+  credentials/dependencies/builds excluded. Source193+public OpenAPI3 hashes match
+  the tested isolated snapshot. Stopped the compiled task services after testing;
+  pre-existing Compose dependencies and all prior work/branches preserved.
+- Remaining gate: immutable local candidate commit and independent exact-SHA
+  APPROVE. No external provider/remote-CI/fresh-install/deployment or M7 claim.
