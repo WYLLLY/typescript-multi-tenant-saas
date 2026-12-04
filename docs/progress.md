@@ -1,7 +1,8 @@
 # Local implementation progress and evidence
 
-Authorization: local M0–M7 only; no push, merge or deployment.
-Branch: `feature/project-setup`; initial commit `074a05a` preserved.
+Current delivery authorization: M6 ONLY; no push, merge, deployment or M7.
+Current branch: `codex/m6-dashboards-audit`; initial `feature/project-setup` and
+commit `074a05a` preserved. Historical milestone authorizations remain below.
 All examples and test identities are synthetic. Status is evidence-based.
 
 | Milestone | Status             | Evidence / dependency                                                                                                                                      |
@@ -12,7 +13,7 @@ All examples and test identities are synthetic. Status is evidence-based.
 | M3        | PASS — local       | Independent APPROVE; final 51unit/81PG/24browser PASS on built local API/worker/Next; four-role Mailpit journey; build/typecheck/lint/format/secrets PASS  |
 | M4        | PASS — local       | Independent APPROVE;59unit/contract,102PG,42Chromium PASS on isolated production snapshot; source hashes match; no M5 or remote action                     |
 | M5        | PASS — simulation  | Independent exact-SHA APPROVE;72unit/137PG/59Chromium, isolated build/hash/secret checks PASS; real provider NOT RUN                                       |
-| M6        | IN PROGRESS        | Dashboard/audit scoped reads and responsive accessibility; exact-SHA review and full local regression required                                             |
+| M6        | PASS — local       | Independent exact-SHA APPROVE;81unit/150PG/81Chromium, isolated build/hash/secrets PASS; no external provider or M7                                        |
 | M7        | NOT STARTED        | Final completion requires all mandatory gates                                                                                                              |
 
 ## Baseline — 2026-12-03
@@ -494,7 +495,7 @@ tests/integration/work.test.ts --maxWorkers=1` =>1 FAIL, actual seeded PG
   retained in ignored .local/m5-commit-proof.json, without rewriting commits.
   Stop at the approved local M5 candidate. No push, merge, deployment or M6.
 
-## M6 — active local dashboard and audit increment
+## M6 — delivered locally
 
 - Explicit new coordinator authorization: M6 ONLY, from exact main
   2ccba48ffe70d1273e9365593bab208226eba3c5. Fetch verified that origin/main SHA
@@ -594,3 +595,15 @@ tests/integration/work.test.ts --maxWorkers=1` =>1 FAIL, actual seeded PG
   pre-existing Compose dependencies and all prior work/branches preserved.
 - Remaining gate: immutable local candidate commit and independent exact-SHA
   APPROVE. No external provider/remote-CI/fresh-install/deployment or M7 claim.
+
+- Independent exact-implementation review **APPROVE** for
+  8fb8849af52e3532f7be79beefa42eb496159afe, based on2ccba48ffe70d1273e9365593bab208226eba3c5.
+  Reviewer independently verified the clean checkout and196 Git/snapshot hashes
+  (193 source/config/test plus3 public OpenAPI artifacts), and examined the
+  executed81unit/150PG/81Chromium and static/secret evidence. Reviewer did not
+  execute tests or change files. No blocking finding remains.
+- This evidence record changes only documentation. Its immutable follow-up SHA
+  must also receive separate independent confirmation; final binding is stored
+  in ignored .local/m6-commit-proof.json. Implementation/config/contracts/tests
+  remain byte-identical to the approved tested candidate. Stop at local M6;
+  no push, PR, merge, deployment, external provider or M7.

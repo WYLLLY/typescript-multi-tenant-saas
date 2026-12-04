@@ -8,9 +8,17 @@ fixtures; no external Stripe service, offensive testing, deployment or M7.
 
 An independent read-only reviewer inspected the complete backend/frontend and
 focused tests. No blocking finding remains at the source-review checkpoint.
-The reviewer did not edit files or execute tests. Exact immutable-SHA approval
-is pending the immutable candidate commit; the final complete browser replay
-has passed.
+The reviewer did not edit files or execute tests. Final independent verdict:
+**APPROVE** for immutable implementation candidate
+`8fb8849af52e3532f7be79beefa42eb496159afe`, based on
+`2ccba48ffe70d1273e9365593bab208226eba3c5`. The reviewer independently checked
+that 193 source/config/test blobs plus 3 public OpenAPI artifacts equal the tested
+compiled snapshot, with a clean checkout and no blocking finding.
+
+This report is recorded afterward in a documentation-only follow-up commit. Its
+exact delivery SHA receives separate independent confirmation in the ignored
+`.local/m6-commit-proof.json` receipt and final handoff; implementation, migration,
+configuration, contract and test bytes must remain identical.
 
 Verified design and implementation boundaries:
 
@@ -55,7 +63,7 @@ Commands use the existing standalone Node24 runtime; no global settings changed.
 | Source integrity                                                    | PASS — 193 source/config/test hashes plus 3 public OpenAPI artifacts |
 | Complete Chromium replay                                            | PASS — 81 Chromium / 1.0m on final isolated snapshot                 |
 | Redacted secret scan                                                | PASS — 209 Git-eligible files / 1.38MB / no leaks                    |
-| Immutable independent verdict                                       | Pending final candidate                                              |
+| Immutable implementation verdict                                    | APPROVE — 8fb8849af52e3532f7be79beefa42eb496159afe                   |
 
 Observed missing-behavior REDs are recorded in progress: missing dashboard API,
 missing dashboard UI, undefined cookie scheme and misleading fixed Free labels.

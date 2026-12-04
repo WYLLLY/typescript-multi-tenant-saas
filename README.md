@@ -16,8 +16,9 @@ invitation management passed its local acceptance and independent review.
 M4 projects, tasks, comments, scoped search and pagination passed local acceptance
 and independent review. M5 local simulated billing passed its local acceptance
 and independent review.
-M6 dashboards, administrator audit and responsive accessibility are undergoing
-local acceptance. Real-provider verification remains outside this increment.
+M6 scoped dashboards, administrator audit and responsive accessibility passed
+local acceptance and independent review. Real-provider verification remains
+outside this increment.
 See the evidence in
 [progress](docs/progress.md) and the [implementation reference](docs/technical-plan.md).
 
@@ -201,16 +202,16 @@ Seven local Codex skills live in `.agents/skills/`, with project rules in
 identity/RBAC, Stripe-test reliability, BFF/accessibility and verification.
 They grant no push, merge, deployment or external security-testing permission.
 
-Latest M5 local regression: **72 unit/contract, 137 PostgreSQL integration and
-59 Chromium browser cases PASS**, with an isolated API/worker/Next standalone
-production build, typecheck, lint, formatting, generated contracts and redacted
-secret scans PASS. The 59 browser cases include 51 UI contract cases with selected
-mocked responses and 8 real network/transport/identity/organization/work/billing
-cases. The 173 source/config/test hashes and both public OpenAPI artifacts match the
-immutable implementation candidate and compiled snapshot.
+Latest M6 local regression: **81 unit/contract, 150 PostgreSQL integration and
+81 Chromium browser cases PASS**, with an isolated API/worker/Next standalone
+production build, typecheck, lint, formatting, three generated contracts and
+redacted secret scans PASS. The 81 browser cases include 72 UI contract cases
+with selected mocked responses and 9 actual network/transport/identity/org/work/
+billing/insight cases. The 193 source/config/test hashes plus three public
+OpenAPI artifacts match the immutable candidate and compiled snapshot.
 
 Evidence and independent review are in [progress](docs/progress.md) and
-[M5 review](docs/reviews/m5-review.md). M5 is **SIMULATION-ONLY**: Stripe external
-services were not contacted or verified. These results do not establish remote
-CI, a fresh dependency installation or deployment readiness. No M6 work or
-publication is included.
+[M6 review](docs/reviews/m6-review.md). Billing remains **SIMULATION-ONLY**:
+Stripe external services were not contacted or verified. These results do not
+establish remote CI, a fresh dependency installation, WCAG certification or
+deployment readiness. No M7 work or publication is included.
