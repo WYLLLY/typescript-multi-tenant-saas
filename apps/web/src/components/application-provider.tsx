@@ -23,7 +23,7 @@ function safeLocalTarget(target: LocalNavigationTarget): boolean {
   if (['/login', '/account', '/organizations'].includes(target)) return true;
   const uuid = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}';
   return new RegExp(
-    `^/organizations/${uuid}(?:/members|/teams/${uuid}|/projects(?:/${uuid})?|/tasks(?:/${uuid})?)?$`,
+    `^/organizations/${uuid}(?:/members|/teams/${uuid}|/projects(?:/${uuid})?|/tasks(?:/${uuid})?|/billing)?$`,
   ).test(target);
 }
 

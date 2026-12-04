@@ -1096,3 +1096,123 @@ select {
   flex-basis: 100%;
   margin-top: 0.2rem;
 }
+
+.billing-simulation-badge {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  border: 1px solid #c8d6ed;
+  border-radius: 999px;
+  padding: 0.35rem 0.65rem;
+  background: #edf2fb;
+  color: #314c77;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+}
+.billing-simulation-notice {
+  border-left: 3px solid #526f9b;
+  border-radius: 0.3rem;
+  padding: 0.85rem 1rem;
+  margin: 0 0 1.5rem;
+  color: #3d5577;
+  background: #edf2fb;
+  line-height: 1.6;
+}
+.billing-columns {
+  align-items: start;
+}
+.billing-plan h2 {
+  font-size: 1.65rem;
+  margin-bottom: 0.75rem;
+}
+.billing-status {
+  color: #465e70;
+  margin: 0 0 1rem;
+}
+.billing-limits {
+  margin: 1.5rem 0;
+}
+.billing-limits > div {
+  display: flex;
+  gap: 1rem;
+  align-items: start;
+  justify-content: space-between;
+  border-top: 1px solid #dde5e8;
+  padding: 0.8rem 0;
+}
+.billing-limits dt {
+  color: #465e70;
+  max-width: 70%;
+}
+.billing-limits dd {
+  margin: 0;
+  font-weight: 650;
+  text-align: right;
+  white-space: nowrap;
+}
+.billing-actions,
+.billing-scenario-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 1.1rem 0;
+}
+.billing-actions button,
+.billing-scenario-actions button {
+  max-width: 100%;
+}
+.billing-operation {
+  margin-top: 1.5rem;
+  border-top: 1px solid #dde5e8;
+  padding-top: 1.3rem;
+}
+.billing-operation h3 {
+  margin-top: 0;
+}
+.billing-operation > p {
+  color: #465e70;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+.billing-operation-state {
+  display: inline-block;
+  margin: 0.2rem 0 0.8rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #b9d1c9;
+  border-radius: 0.35rem;
+  background: #edf5f2;
+  color: #274c44;
+  font-weight: 650;
+}
+.billing-simulator {
+  border: 1px solid #c8d6ed;
+  border-radius: 0.6rem;
+  padding: 1rem;
+  background: #f6f8fc;
+  margin-bottom: 1rem;
+}
+.billing-simulator .section-heading {
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+.billing-simulator h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+.billing-simulator p,
+.billing-grace {
+  color: #3d5577;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+@media (max-width: 600px) {
+  .billing-actions,
+  .billing-scenario-actions {
+    flex-direction: column;
+  }
+  .billing-actions button,
+  .billing-scenario-actions button {
+    width: 100%;
+  }
+}

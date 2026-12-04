@@ -243,8 +243,14 @@ events and duplicate external subscriptions via quarantine/alert, not arbitrary
 selection. Transactional state+audit+jobs; no duplicated effects for unchanged
 state. Reconcile15min,backoff+jitter10attempts then failed/alert/replay runbook.
 Emails at-least-once (SMTP success/crash can duplicate), tokens remain one-time.
-Real Stripe sandbox suite is mandatory separate from signed offline simulations;
-missing access=>BLOCKED, never claim live integration verified via mocks.
+M5 execution amendment (explicit user scope, 2026-12-04): verification and runtime
+for this milestone use local/CI simulation and synthetic data only. No real
+Stripe service (including its external TEST service), live key, purchase or
+deployment is authorized. The former real-sandbox acceptance gate is deferred
+outside this authorized M5 delivery, not counted as passed. M5 may be accepted as
+SIMULATION-ONLY when all local gates pass; real provider compatibility remains
+unverified. Do not request provider credentials or infer real Stripe correctness.
+Existing Stripe webhook signature verification may run offline on synthetic bytes.
 
 ## Threat model and operations
 
@@ -283,20 +289,22 @@ Each: acceptance -> behavioral RED -> minimal GREEN -> refactor -> full relevant
 regression -> independent review -> next. Infra failure is not RED. No test
 weakening or false skips. Use realPG for privileges/RLS/FKs/pools/locking.
 
-| ID  | Deliverables and invariants                                                                         | Required verification/acceptance                                                                                                                                                                                                                          |
-| --- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M0  | Reference plan, ADRs/diagrams/contracts, threat/RBAC/billing/test strategy, local skills and AGENTS | Independent design APPROVE; no runtime claim; all critical decisions recorded                                                                                                                                                                             |
-| M1  | Monorepo, pinned tools, Compose/CI, roles/migrations/RLS/helpers/UoW, closed BFF                    | Unit config/transport; actualPG clean migration/roles/CRUD RLS/context/reset/pool/FK; BFF route/method/body/timeout/origin/SetCookie/API-direct refusal; health HTTPS E2E; malformed context and missing privileges fail closed                           |
-| M2  | Auth/verification/reset/reauth/sessions/CSRF, email outbox+worker                                   | Unit TTL/normalization; PG login-reset/replay/touch/revoke/lease races; browser Mailpit signup->verify->login->reset->old cookie denied; secure cookie/origin/IP spoof budgets; generic errors; no resurrection/deadlocks                                 |
-| M3  | Org/team/member/invite/ownership/Free quotas/audit and minimal UI                                   | Unit RBAC/quota; PG last-seat accept/revoke, owner transfer/removal, blocked tx then revoked permissions, unassignment version/audit; browser A/B four roles invite/team; no fresh mutation after committed revocation, expired-invite timestamp enforced |
-| M4  | Project/task/comment CRUD+archive/search/filters/keyset/ETag+UI                                     | Unit validation/transitions; PG nested/team IDOR/assignee/oldETag/search aggregates; deterministic edit/archive,comment/delete,create/archive both orders; E2E full work journey keyboard; no stale edits or cross-team visibility                        |
-| M5  | Stripe TEST Checkout/Portal/inbox/projection/resolver/reconcile/replay                              | Unit state/clockboundaries; PG duplicate/order/stalelease/fence/unknown/concurrent Checkout/remote successlocalfail; simulated E2E pending-confirmed-Free; REQUIRED real sandbox Checkout/Portal/paymentfail/cancel/resend; missing creds blocks M5       |
-| M6  | User/admin dashboards/audit/billing and responsive/accessibility polish                             | Component forms/errors; scoped aggregate/redaction tests; real browser keyboard/axe360/768/1440,409/412,principal/org changes/back/oldtab/delayed response; no serious/critical axe or private-cache leak                                                 |
-| M7  | Hardening/images/CI/runbooks/README/demo/final review                                               | Dangerousconfig unit; migration upgrade+restore+RLS/readiness tests; fresh setup demo A/B+Stripeprofile; all mandatory suites pass, no unresolved High/Critical; missing required checks prevent completed claim                                          |
+| ID  | Deliverables and invariants                                                                         | Required verification/acceptance                                                                                                                                                                                                                                                |
+| --- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0  | Reference plan, ADRs/diagrams/contracts, threat/RBAC/billing/test strategy, local skills and AGENTS | Independent design APPROVE; no runtime claim; all critical decisions recorded                                                                                                                                                                                                   |
+| M1  | Monorepo, pinned tools, Compose/CI, roles/migrations/RLS/helpers/UoW, closed BFF                    | Unit config/transport; actualPG clean migration/roles/CRUD RLS/context/reset/pool/FK; BFF route/method/body/timeout/origin/SetCookie/API-direct refusal; health HTTPS E2E; malformed context and missing privileges fail closed                                                 |
+| M2  | Auth/verification/reset/reauth/sessions/CSRF, email outbox+worker                                   | Unit TTL/normalization; PG login-reset/replay/touch/revoke/lease races; browser Mailpit signup->verify->login->reset->old cookie denied; secure cookie/origin/IP spoof budgets; generic errors; no resurrection/deadlocks                                                       |
+| M3  | Org/team/member/invite/ownership/Free quotas/audit and minimal UI                                   | Unit RBAC/quota; PG last-seat accept/revoke, owner transfer/removal, blocked tx then revoked permissions, unassignment version/audit; browser A/B four roles invite/team; no fresh mutation after committed revocation, expired-invite timestamp enforced                       |
+| M4  | Project/task/comment CRUD+archive/search/filters/keyset/ETag+UI                                     | Unit validation/transitions; PG nested/team IDOR/assignee/oldETag/search aggregates; deterministic edit/archive,comment/delete,create/archive both orders; E2E full work journey keyboard; no stale edits or cross-team visibility                                              |
+| M5  | Local SIMULATION Checkout/Portal/inbox/projection/resolver/reconcile/replay                         | Unit state/clockboundaries; PG duplicate/order/stalelease/fence/unknown/concurrent Checkout/remote successlocalfail; actual HTTPS simulated E2E pending-confirmed-Free; isolated build, secrets scan and exact-SHA independent APPROVE; real provider NOT RUN by explicit scope |
+| M6  | User/admin dashboards/audit/billing and responsive/accessibility polish                             | Component forms/errors; scoped aggregate/redaction tests; real browser keyboard/axe360/768/1440,409/412,principal/org changes/back/oldtab/delayed response; no serious/critical axe or private-cache leak                                                                       |
+| M7  | Hardening/images/CI/runbooks/README/demo/final review                                               | Dangerousconfig unit; migration upgrade+restore+RLS/readiness tests; fresh setup demo A/B+Stripeprofile; all mandatory suites pass, no unresolved High/Critical; missing required checks prevent completed claim                                                                |
 
-M5 blocked by real-provider access does not justify skipping its gate. Continue
-only independent M6/operational work, keep dependency marked and final status
-incomplete. No automatic remote actions. Record actual commands/outputs/evidence.
+The explicit M5 execution amendment above supersedes its original real-provider
+acceptance gate. M5 completion is SIMULATION-ONLY; external provider verification
+remains deferred and unverified. Stop at the independently approved immutable
+local M5 commit; M6 and all remote actions require separate authorization. Record
+actual commands, outputs and evidence.
 
 ## README and reproducible demo
 

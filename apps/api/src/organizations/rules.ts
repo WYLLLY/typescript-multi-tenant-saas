@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { problem } from '../identity/security';
 export type Role = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
-export const FREE_QUOTAS = { members: 5, teams: 2, projects: 3 } as const;
+export { FREE_QUOTAS } from '../entitlements/policy';
 export const isAdministrator = (role: Role) => role === 'OWNER' || role === 'ADMIN';
 export function requireAdministrator(role: Role) {
   if (!isAdministrator(role)) problem(403, 'FORBIDDEN');

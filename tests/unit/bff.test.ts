@@ -33,6 +33,21 @@ function mutation(path: string, body = '{}', extra: HeadersInit = {}) {
 afterEach(() => vi.useRealTimers());
 
 describe('closed Next.js BFF transport', () => {
+  it('relays only POST for the local M5 simulator action without bypassing upstream authorization', async () => {
+    const path = `organizations/${organizationId}/billing/simulation-events`;
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse({ state: 'QUEUED' }, { status: 202 }));
+    const response = await proxyRequest(
+      mutation(path, JSON.stringify({ operationId: taskId, scenario: 'CHECKOUT_SUCCESS' })),
+      path.split('/'),
+      config,
+      { fetch: fetcher },
+    );
+    expect(response.status).toBe(202);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const rejected = await proxyRequest(request(path), path.split('/'), config, { fetch: fetcher });
+    expect(rejected.status).toBe(405);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
   it.each([
     `organizations/${organizationId}/tasks`,
     `organizations/${organizationId}/projects/${taskId}/assignees`,

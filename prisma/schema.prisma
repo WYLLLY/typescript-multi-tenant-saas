@@ -1,6 +1,5 @@
-// Complete structural model introspected from the local synthetic database.
-// Reviewed SQL migrations remain authoritative for RLS, grants, checks, the
-// deferred owner FK and expression/partial indexes. No preview feature needed.
+// Structural schema; reviewed SQL owns RLS, grants, checks, partial/expression
+// indexes and deferred constraints. No Prisma preview features or db push.
 
 generator client {
   provider = "prisma-client-js"
@@ -52,7 +51,7 @@ model Organization {
   projects                 Project[]
   teams                    Team[]
 
-  @@unique([id, ownerUserId], map: "organizations_id_owner_user_id_key")
+  @@unique([id, ownerUserId])
   @@map("organizations")
 }
 
@@ -114,40 +113,46 @@ model AuditEvent {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model BillingAccount {
-  organizationId      String       @id @map("organization_id") @db.Uuid
-  customerId          String?      @unique @map("customer_id")
-  subscriptionId      String?      @unique @map("subscription_id")
-  plan                String       @default("FREE")
-  status              String       @default("free")
-  periodEnd           DateTime?    @map("period_end") @db.Timestamptz(6)
-  delinquencySince    DateTime?    @map("delinquency_since") @db.Timestamptz(6)
-  lastSyncedAt        DateTime?    @map("last_synced_at") @db.Timestamptz(6)
-  syncGeneration      Int          @default(0) @map("sync_generation")
-  leaseFence          Int          @default(0) @map("lease_fence")
-  leaseUntil          DateTime?    @map("lease_until") @db.Timestamptz(6)
-  checkoutOperationId String?      @map("checkout_operation_id") @db.Uuid
-  organization        Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  organizationId      String            @id @map("organization_id") @db.Uuid
+  customerId          String?           @unique @map("customer_id")
+  subscriptionId      String?           @unique @map("subscription_id")
+  plan                String            @default("FREE")
+  status              String            @default("free")
+  periodEnd           DateTime?         @map("period_end") @db.Timestamptz(6)
+  delinquencySince    DateTime?         @map("delinquency_since") @db.Timestamptz(6)
+  lastSyncedAt        DateTime?         @map("last_synced_at") @db.Timestamptz(6)
+  syncGeneration      Int               @default(0) @map("sync_generation")
+  leaseFence          Int               @default(0) @map("lease_fence")
+  leaseUntil          DateTime?         @map("lease_until") @db.Timestamptz(6)
+  checkoutOperationId String?           @map("checkout_operation_id") @db.Uuid
+  priceId             String?           @map("price_id")
+  cancelAtPeriodEnd   Boolean           @default(false) @map("cancel_at_period_end")
+  organization        Organization      @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  checkoutOperation   BillingOperation? @relation(fields: [organizationId, checkoutOperationId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "billing_reservation_same_org")
 
+  @@unique([organizationId, checkoutOperationId], map: "billing_accounts_org_checkout_unique")
   @@map("billing_accounts")
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model BillingOperation {
-  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId  String       @map("organization_id") @db.Uuid
-  actorId         String       @map("actor_id") @db.Uuid
-  kind            String
-  state           String
-  idempotencyKey  String       @unique @map("idempotency_key")
-  requestHash     String       @map("request_hash")
-  providerId      String?      @map("provider_id")
-  encryptedResult String?      @map("encrypted_result")
-  expiresAt       DateTime?    @map("expires_at") @db.Timestamptz(6)
-  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
-  actor           User         @relation(fields: [actorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String          @map("organization_id") @db.Uuid
+  actorId           String          @map("actor_id") @db.Uuid
+  kind              String
+  state             String
+  idempotencyKey    String          @unique @map("idempotency_key")
+  requestHash       String          @map("request_hash")
+  providerId        String?         @map("provider_id")
+  encryptedResult   String?         @map("encrypted_result")
+  expiresAt         DateTime?       @map("expires_at") @db.Timestamptz(6)
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime        @default(now()) @map("updated_at") @db.Timestamptz(6)
+  reservedByAccount BillingAccount?
+  actor             User            @relation(fields: [actorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  organization      Organization    @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
+  @@unique([organizationId, id], map: "billing_operations_org_id")
   @@map("billing_operations")
 }
 
@@ -252,6 +257,7 @@ model OutboxJob {
 
   @@index([state, availableAt], map: "jobs_pending")
   @@index([queueName, state, availableAt], map: "outbox_queue_ready")
+  @@index([queueName, state, availableAt, id], map: "billing_jobs_ready")
   @@map("outbox_jobs")
 }
 
@@ -382,5 +388,59 @@ model WebhookInbox {
 
   @@unique([account, liveMode, eventId])
   @@index([state, availableAt], map: "inbox_pending")
+  @@index([state, availableAt, id], map: "billing_inbox_ready")
   @@map("webhook_inbox")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model BillingSimCustomer {
+  id            String                   @id
+  requestKey    String                   @unique @map("request_key")
+  createdAt     DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  sessions      BillingSimSession[]
+  subscriptions BillingSimSubscription[]
+
+  @@map("billing_sim_customers")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model BillingSimRequest {
+  key         String   @id
+  requestHash String   @map("request_hash")
+  result      Json
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("billing_sim_requests")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model BillingSimSession {
+  id             String             @id
+  customerId     String             @map("customer_id")
+  operationId    String             @unique @map("operation_id") @db.Uuid
+  kind           String
+  state          String
+  subscriptionId String?            @map("subscription_id")
+  expiresAt      DateTime           @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  customer       BillingSimCustomer @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("billing_sim_sessions")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model BillingSimSubscription {
+  id                String             @id
+  customerId        String             @map("customer_id")
+  priceId           String             @map("price_id")
+  status            String
+  cancelAtPeriodEnd Boolean            @default(false) @map("cancel_at_period_end")
+  periodEnd         DateTime           @map("period_end") @db.Timestamptz(6)
+  delinquencySince  DateTime?          @map("delinquency_since") @db.Timestamptz(6)
+  updatedAt         DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  customer          BillingSimCustomer @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("billing_sim_subscriptions")
 }

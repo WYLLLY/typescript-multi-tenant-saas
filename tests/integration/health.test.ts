@@ -19,6 +19,44 @@ afterAll(async () => {
 describe('private Nest API foundation', () => {
   it.each([
     [
+      'REVOKE EXECUTE ON FUNCTION public.billing_customer_org(text) FROM p9_queue',
+      'GRANT EXECUTE ON FUNCTION public.billing_customer_org(text) TO p9_queue',
+    ],
+    [
+      'ALTER TABLE billing_sim_customers DISABLE ROW LEVEL SECURITY',
+      'ALTER TABLE billing_sim_customers ENABLE ROW LEVEL SECURITY',
+    ],
+    [
+      'REVOKE SELECT ON billing_sim_subscriptions FROM p9_simulator',
+      'GRANT SELECT ON billing_sim_subscriptions TO p9_simulator',
+    ],
+    ['GRANT SELECT ON projects TO p9_billing', 'REVOKE SELECT ON projects FROM p9_billing'],
+  ])(
+    'fails M5 readiness closed when a billing prerequisite changes: %s',
+    async (remove, restore) => {
+      await owner.query(remove);
+      try {
+        expect(
+          (
+            await request(app.getHttpServer())
+              .get('/api/v1/health/ready')
+              .set('X-BFF-Token', process.env.BFF_TOKEN!)
+          ).status,
+        ).toBe(503);
+      } finally {
+        await owner.query(restore);
+      }
+      expect(
+        (
+          await request(app.getHttpServer())
+            .get('/api/v1/health/ready')
+            .set('X-BFF-Token', process.env.BFF_TOKEN!)
+        ).status,
+      ).toBe(200);
+    },
+  );
+  it.each([
+    [
       'REVOKE EXECUTE ON FUNCTION public.context_org() FROM PUBLIC',
       'GRANT EXECUTE ON FUNCTION public.context_org() TO PUBLIC',
     ],
