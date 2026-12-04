@@ -10,10 +10,19 @@ if (existsSync(path)) {
 }
 const secret = () => randomBytes(32).toString('hex');
 const admin = secret();
-const roles = { AUTH: secret(), TENANT: secret(), BILLING: secret(), QUEUE: secret() };
+const roles = {
+  AUTH: secret(),
+  TENANT: secret(),
+  BILLING: secret(),
+  QUEUE: secret(),
+  WEBHOOK: secret(),
+  SIMULATOR: secret(),
+};
 const lines = [
   '# Generated synthetic LOCAL credentials. Never commit or reuse remotely.',
   'APP_MODE=local',
+  'BILLING_MODE=simulation',
+  `SIMULATION_WEBHOOK_SECRET=${secret()}`,
   'PUBLIC_ORIGIN=https://localhost:3443',
   'API_INTERNAL_URL=http://127.0.0.1:4100',
   'PORT=4100',

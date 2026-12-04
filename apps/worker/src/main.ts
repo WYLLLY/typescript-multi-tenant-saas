@@ -1,9 +1,12 @@
 import nodemailer from 'nodemailer';
 import { OutboxWorker } from './outbox-worker';
+import { BillingWorker } from './billing-worker';
 
 async function main() {
   if (
     !process.env.QUEUE_DATABASE_URL ||
+    !process.env.BILLING_DATABASE_URL ||
+    !process.env.SIMULATOR_DATABASE_URL ||
     !/^[a-f0-9]{64}$/i.test(process.env.TOKEN_ENCRYPTION_KEY ?? '')
   )
     throw new Error('Missing local worker configuration');
@@ -26,6 +29,10 @@ async function main() {
       text: mail.text,
     });
   });
+  const billing = new BillingWorker(
+    process.env.QUEUE_DATABASE_URL,
+    process.env.BILLING_DATABASE_URL,
+  );
   let stopped = false;
   process.on('SIGINT', () => {
     stopped = true;
@@ -34,18 +41,28 @@ async function main() {
     stopped = true;
   });
   console.log('Local Mailpit outbox worker started; no external delivery configured.');
+  console.log('SIMULATION billing worker started; no provider network configured.');
   try {
     while (!stopped) {
+      let claimed = false;
       try {
         const result = await worker.runOnce();
-        if (!result.claimed) await new Promise((r) => setTimeout(r, 500));
+        claimed ||= result.claimed;
       } catch {
         console.error('OUTBOX_POLL_FAILED');
-        await new Promise((r) => setTimeout(r, 1000));
       }
+      // Separate failure boundaries keep local mail outages from starving
+      // billing reconciliation (and vice versa). Each claim is lease bounded.
+      try {
+        const result = await billing.runOnce();
+        claimed ||= result.claimed;
+      } catch {
+        console.error('BILLING_POLL_FAILED');
+      }
+      if (!claimed) await new Promise((r) => setTimeout(r, 500));
     }
   } finally {
-    await worker.close();
+    await Promise.all([worker.close(), billing.close()]);
     smtp.close();
   }
 }

@@ -8,6 +8,8 @@
   },
   "scripts": {
     "setup:local": "node scripts/setup-local.mjs",
+    "setup:billing-local": "node scripts/setup-billing-local.mjs",
+    "billing:replay": "tsx --tsconfig apps/api/tsconfig.json scripts/replay-billing.ts",
     "db:generate": "prisma generate",
     "db:provision": "tsx scripts/provision.ts",
     "db:migrate": "prisma migrate deploy",

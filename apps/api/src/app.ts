@@ -8,6 +8,7 @@ import { TenantDatabase } from './database/tenant-database';
 import { IdentityModule, ProblemFilter } from './identity';
 import { OrganizationsModule } from './organizations';
 import { WorkModule } from './work';
+import { BillingModule } from './billing';
 
 @Controller('api/v1/health')
 class HealthController {
@@ -28,7 +29,7 @@ class HealthController {
   }
 }
 @Module({
-  imports: [IdentityModule, OrganizationsModule, WorkModule],
+  imports: [IdentityModule, OrganizationsModule, WorkModule, BillingModule],
   controllers: [HealthController],
   providers: [
     {

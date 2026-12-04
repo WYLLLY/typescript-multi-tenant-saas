@@ -55,6 +55,7 @@ const ROUTES: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [new RegExp(`^${ORGANIZATION}/comments/${UUID}$`), ['PATCH', 'DELETE']],
   [new RegExp(`^${ORGANIZATION}/(dashboard|admin-dashboard|audit-events|billing)$`), ['GET']],
   [new RegExp(`^${ORGANIZATION}/billing/(checkout-sessions|portal-sessions)$`), ['POST']],
+  [new RegExp(`^${ORGANIZATION}/billing/simulation-events$`), ['POST']],
   [new RegExp(`^${ORGANIZATION}/billing/operations/${UUID}$`), ['GET']],
 ];
 

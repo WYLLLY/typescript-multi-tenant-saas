@@ -36,6 +36,8 @@ export function RoleBadge({ role }: { role: OrganizationRole }) {
 
 export function organizationError(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.status === 409 && error.code === 'BILLING_STALE')
+      return 'Billing status needs to be refreshed before adding or restoring resources. Existing work is preserved.';
     if (error.status === 412)
       return 'This item changed. Reload the latest version before trying again.';
     if (error.status === 428)

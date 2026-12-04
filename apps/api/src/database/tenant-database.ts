@@ -149,7 +149,43 @@ export class TenantDatabase {
         AND has_schema_privilege(current_user,'public','USAGE')
         AND has_schema_privilege('p9_policy','public','USAGE')
         AND has_schema_privilege('p9_bootstrap','public','USAGE') AS ok`;
-    return grants?.ok === true;
+    if (grants?.ok !== true) return false;
+    const [billing] = await this.client.$queryRaw<{ ok: boolean }[]>`
+      SELECT
+       (SELECT count(*)=4 FROM pg_roles WHERE rolname IN ('p9_billing','p9_queue','p9_webhook','p9_simulator') AND NOT rolsuper AND NOT rolbypassrls)
+       AND (SELECT count(*)=6 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+         WHERE n.nspname='public' AND c.relname IN ('billing_sim_customers','billing_sim_sessions','billing_sim_subscriptions','billing_sim_requests','outbox_jobs','webhook_inbox')
+         AND c.relrowsecurity AND c.relforcerowsecurity AND pg_get_userbyid(c.relowner) NOT IN ('p9_billing','p9_queue','p9_webhook','p9_simulator'))
+       AND NOT EXISTS(SELECT 1 FROM (VALUES
+         ('outbox_jobs','queue_control','p9_queue'),('outbox_jobs','identity_email','p9_auth'),('outbox_jobs','tenant_job','p9_tenant'),('outbox_jobs','billing_jobs','p9_billing'),
+         ('webhook_inbox','inbox_queue','p9_queue'),('webhook_inbox','webhook_ingress','p9_webhook'),('webhook_inbox','billing_inbox','p9_billing'),
+         ('organizations','billing_organization','p9_billing'),
+         ('billing_sim_customers','simulator','p9_simulator'),('billing_sim_sessions','simulator','p9_simulator'),('billing_sim_subscriptions','simulator','p9_simulator'),('billing_sim_requests','simulator','p9_simulator')
+       ) required(tab,policy,role) WHERE NOT EXISTS(SELECT 1 FROM pg_policies p WHERE p.schemaname='public' AND p.tablename=required.tab AND p.policyname=required.policy AND p.roles @> ARRAY[required.role]::name[] AND p.with_check IS NOT NULL))
+       AND NOT EXISTS(SELECT 1 FROM (VALUES
+         ('p9_simulator','billing_sim_customers','SELECT,INSERT,UPDATE'),('p9_simulator','billing_sim_sessions','SELECT,INSERT,UPDATE'),
+         ('p9_simulator','billing_sim_subscriptions','SELECT,INSERT,UPDATE'),('p9_simulator','billing_sim_requests','SELECT,INSERT,UPDATE'),
+         ('p9_webhook','webhook_inbox','INSERT'),('p9_billing','outbox_jobs','SELECT,INSERT,UPDATE'),('p9_billing','webhook_inbox','SELECT,UPDATE')
+       ) required(role,tab,privileges) CROSS JOIN LATERAL unnest(string_to_array(required.privileges,',')) p(privilege)
+         WHERE NOT has_table_privilege(required.role,format('public.%I',required.tab),p.privilege))
+       AND NOT EXISTS(SELECT 1 FROM (VALUES ('p9_billing'),('p9_webhook'),('p9_simulator')) roles(role)
+         CROSS JOIN (VALUES ('users'),('sessions'),('projects'),('tasks'),('comments')) tabs(tab)
+         WHERE has_table_privilege(roles.role,format('public.%I',tabs.tab),'SELECT,INSERT,UPDATE,DELETE'))
+       AND NOT has_column_privilege('p9_tenant','billing_accounts','plan','UPDATE')
+       AND NOT has_column_privilege('p9_tenant','billing_accounts','status','UPDATE')
+       AND has_column_privilege('p9_tenant','billing_accounts','checkout_operation_id','UPDATE')
+       AND has_column_privilege('p9_billing','organizations','id','SELECT')
+       AND has_column_privilege('p9_billing','organizations','id','UPDATE')
+       AND has_column_privilege('p9_policy','billing_accounts','organization_id','SELECT')
+       AND has_column_privilege('p9_policy','billing_accounts','customer_id','SELECT')
+       AND EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner
+         WHERE p.oid=to_regprocedure('public.billing_customer_org(text)') AND p.prosecdef
+         AND r.rolname='p9_policy' AND NOT r.rolcanlogin AND NOT r.rolsuper AND r.rolbypassrls
+         AND p.proconfig @> ARRAY['search_path=pg_catalog']::text[]
+         AND has_function_privilege('p9_queue',p.oid,'EXECUTE')
+         AND NOT EXISTS(SELECT 1 FROM aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE'))
+       AND has_schema_privilege('p9_webhook','public','USAGE') AND has_schema_privilege('p9_simulator','public','USAGE') AS ok`;
+    return billing?.ok === true;
   }
   async close() {
     await this.client.$disconnect();

@@ -3,7 +3,9 @@
 A B2B workspace for organization-isolated teams, projects, tasks and comments.
 Next.js provides the browser UI and BFF; a private modular NestJS API owns
 authorization, sessions and business rules. PostgreSQL RLS protects organizations.
-Stripe is exclusively in test mode; all demonstration data is synthetic.
+M5 billing uses a durable local simulator and synthetic data only. It never calls
+Stripe or another payment service. Offline Stripe SDK checks verify synthetic
+webhook signatures; no real subscription, invoice or payment is created.
 
 ## Current status
 
@@ -12,7 +14,9 @@ independent reviews: tenant isolation, BFF, email verification, password recover
 opaque sessions and encrypted durable email delivery. M3 organization/team/
 invitation management passed its local acceptance and independent review.
 M4 projects, tasks, comments, scoped search and pagination passed local acceptance
-and independent review. Dashboards and Stripe billing remain planned.
+and independent review. M5 local simulated billing passed its local acceptance
+and independent review.
+Dashboards and real-provider verification remain outside this increment.
 See the evidence in
 [progress](docs/progress.md) and the [implementation reference](docs/technical-plan.md).
 
@@ -24,8 +28,12 @@ flowchart LR
   Caddy --> Web[Next.js UI / BFF]
   Web --> API[Private NestJS API]
   API --> PG[(PostgreSQL / RLS)]
-  Worker[Durable email worker] --> PG
+  Worker[Email and simulated billing worker] --> PG
   Worker --> Mail[Local Mailpit]
+  API --> Simulator[(Separate synthetic provider truth)]
+  Worker --> Simulator
+  Synthetic[Synthetic signed webhook] --> Caddy
+  Caddy -->|Only signed webhook bypass| API
 ```
 
 ## Local demo
@@ -37,6 +45,8 @@ loopback. Runtime images are pinned by digest. No external credentials required.
 ```sh
 pnpm install --frozen-lockfile
 pnpm setup:local
+# Existing demos: append missing simulation settings without replacing .env.
+pnpm setup:billing-local
 docker compose up -d db mail
 pnpm db:provision
 pnpm db:migrate
@@ -62,6 +72,8 @@ pnpm lint
 pnpm format:check
 pnpm contracts:check
 pnpm test:unit
+# Stop pnpm dev/start before PG tests: background billing claims would race
+# the explicitly controlled concurrency fixtures.
 pnpm test:integration
 pnpm build
 # Stop pnpm dev before starting the compiled API/worker/Next standalone:
@@ -117,6 +129,32 @@ The [M4 API contract](docs/m4-contract.md) documents request and response rules.
 [OpenAPI](docs/openapi-work.json) and TypeScript work types are generated from Nest
 metadata with `pnpm contracts:generate`; `pnpm contracts:check` detects drift. This
 artifact covers M4 work endpoints, not undocumented earlier endpoints.
+The [simulation contract](docs/m5-contract.md) and generated
+[billing OpenAPI](docs/openapi-billing.json) cover M5, including its signed raw
+webhook entry. Billing UI types come from the same generated metadata.
+
+## Simulated billing demonstration
+
+Sign in as the organization owner. In Account, confirm your current password;
+sensitive billing actions require confirmation within ten minutes. Open the
+organization's Billing page, select **Simulate Pro checkout**, and wait for the
+local checkout panel. Intent acceptance returns202 and does not change the plan.
+Select **Simulate successful checkout**: only the signed inbox and worker's
+canonical synchronization can confirm Pro. No card input or payment occurs.
+
+The simulated portal offers payment failure, invoice paid, cancellation at period
+end, reactivation and immediate cancellation. Payment failure retains Pro during
+the first delinquency's 72-hour grace; repeated failures do not extend it.
+Cancellation at period end keeps Pro while the synthetic subscription is active.
+Immediate cancellation returns Free and preserves existing teams/projects/tasks.
+Growth beyond the new limits is refused. A known-customer projection older than
+24 hours freezes allocations even when no worker is running.
+
+Checkout reservations survive unknown outcomes and generic idempotency expiry.
+Workers reconcile every 15 minutes, use bounded retries and quarantine ambiguous
+subscriptions or unmapped customers. Recovery must establish canonical simulator
+truth; never clear a reservation manually to force another checkout. The local
+replay command and its limits are documented in the simulation contract.
 
 ## Project skills
 
@@ -125,11 +163,16 @@ Seven local Codex skills live in `.agents/skills/`, with project rules in
 identity/RBAC, Stripe-test reliability, BFF/accessibility and verification.
 They grant no push, merge, deployment or external security-testing permission.
 
-Latest M4 local regression: **59 unit/contract, 102 PostgreSQL integration and
-42 Chromium browser cases PASS**, with an isolated API/worker/Next standalone
-production build, typecheck, lint, formatting and reproducible contracts PASS.
-The 42 browser cases include 35 UI contract cases with selected mocked responses,
-three actual transport cases and four actual identity/network/workspace/work
-cases. Evidence and independent review are in [progress](docs/progress.md) and
-[M4 review](docs/reviews/m4-review.md). These results do not establish remote M4
-CI, Stripe integration, a fresh dependency installation or deployment readiness.
+Latest M5 local regression: **72 unit/contract, 137 PostgreSQL integration and
+59 Chromium browser cases PASS**, with an isolated API/worker/Next standalone
+production build, typecheck, lint, formatting, generated contracts and redacted
+secret scans PASS. The 59 browser cases include 51 UI contract cases with selected
+mocked responses and 8 real network/transport/identity/organization/work/billing
+cases. The 173 source/config/test hashes and both public OpenAPI artifacts match the
+immutable implementation candidate and compiled snapshot.
+
+Evidence and independent review are in [progress](docs/progress.md) and
+[M5 review](docs/reviews/m5-review.md). M5 is **SIMULATION-ONLY**: Stripe external
+services were not contacted or verified. These results do not establish remote
+CI, a fresh dependency installation or deployment readiness. No M6 work or
+publication is included.

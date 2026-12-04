@@ -5,7 +5,6 @@ import { digest, opaque, problem } from '../identity/security';
 import { encryptPayload } from '../jobs/encryption';
 import {
   expectedVersion,
-  FREE_QUOTAS,
   idempotencyKey,
   matchVersion,
   requireAdministrator,
@@ -15,6 +14,7 @@ import {
   type Role,
 } from './rules';
 import type { InvitationInput, OrganizationInput } from './dto';
+import { requireCapacity } from '../entitlements/service';
 import {
   OrganizationsRepository,
   organizationStorageConflict,
@@ -226,7 +226,7 @@ export class OrganizationsService {
       requireAdministrator((await this.organization(tx, p, org)).role);
       return this.replay(tx, p, org, 'teams.create', key, { name }, async () => {
         const activeTeams = await this.repository.countActiveTeams(tx, org);
-        if (activeTeams >= FREE_QUOTAS.teams) problem(409, 'TEAM_QUOTA');
+        await requireCapacity(tx, org, 'teams', activeTeams);
         const row = await this.repository.insertTeam(tx, org, name);
         await this.audit(tx, p, org, 'team.created', 'team', row.id);
         return teamDto(row);
@@ -252,7 +252,7 @@ export class OrganizationsService {
       if ((restore && !team.archived_at) || (!restore && team.archived_at)) return teamDto(team);
       if (restore) {
         const activeTeams = await this.repository.countActiveTeams(tx, org);
-        if (activeTeams >= FREE_QUOTAS.teams) problem(409, 'TEAM_QUOTA');
+        await requireCapacity(tx, org, 'teams', activeTeams);
       }
       if (restore) await this.repository.restoreTeam(tx, org, id);
       else {
@@ -323,7 +323,7 @@ export class OrganizationsService {
         for (const old of expired)
           await this.audit(tx, p, org, 'invitation.expired', 'invitation', old.id);
         const reservedSeats = await this.repository.countReservedMemberSeats(tx, org);
-        if (reservedSeats >= FREE_QUOTAS.members) problem(409, 'MEMBER_QUOTA');
+        await requireCapacity(tx, org, 'members', reservedSeats);
         const token = opaque(),
           expiresAt = new Date(Date.now() + 7 * 86400000);
         const row = await this.repository.insertInvitation(tx, {
@@ -376,6 +376,11 @@ export class OrganizationsService {
         p.email,
       );
       if (!consumed) problem(400, 'INVITATION_INVALID');
+      const reservedSeats = await this.repository.countReservedMemberSeats(
+        tx,
+        result.organization_id,
+      );
+      await requireCapacity(tx, result.organization_id, 'members', reservedSeats, 0);
       return { organizationId: result.organization_id };
     });
   }

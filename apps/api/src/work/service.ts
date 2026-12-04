@@ -4,7 +4,6 @@ import type { AuthenticatedPrincipal as Principal } from '../identity';
 import { problem } from '../identity/security';
 import {
   expectedVersion,
-  FREE_QUOTAS,
   idempotencyKey,
   isAdministrator,
   matchVersion,
@@ -15,6 +14,7 @@ import {
 import { organizationStorageConflict } from '../organizations/repository';
 import { WorkRepository, type ProjectRow, type TaskRow, type CommentRow } from './repository';
 import { WorkCursor, type WorkQuery } from './rules';
+import { requireCapacity } from '../entitlements/service';
 import type { ProjectCreate, ProjectPatch, TaskCreate, TaskPatch } from './dto';
 const iso = (value: Date | null) => value?.toISOString() ?? null;
 export const projectDto = (p: ProjectRow) => ({
@@ -220,8 +220,7 @@ export class WorkService {
       this.write(role);
       this.active({ team });
       const id = await this.replay(tx, p, org, 'work.projects', key, input, async () => {
-        if ((await this.repository.activeProjects(tx, org)) >= FREE_QUOTAS.projects)
-          problem(409, 'PROJECT_QUOTA');
+        await requireCapacity(tx, org, 'projects', await this.repository.activeProjects(tx, org));
         const id = await this.repository.insertProject(tx, org, input);
         await this.repository.audit(tx, org, p.userId, 'project.created', 'project', id);
         return id;
@@ -257,8 +256,8 @@ export class WorkService {
       if (restore && parents.team.archived_at) problem(409, 'TEAM_ARCHIVED');
       if ((restore && !parents.project.archived_at) || (!restore && parents.project.archived_at))
         return projectDto(parents.project);
-      if (restore && (await this.repository.activeProjects(tx, org)) >= FREE_QUOTAS.projects)
-        problem(409, 'PROJECT_QUOTA');
+      if (restore)
+        await requireCapacity(tx, org, 'projects', await this.repository.activeProjects(tx, org));
       if ((await this.repository.projectLifecycle(tx, org, id, restore, version)) !== 1)
         problem(412, 'VERSION_STALE');
       await this.repository.audit(

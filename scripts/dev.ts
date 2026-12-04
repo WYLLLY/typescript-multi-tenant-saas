@@ -31,6 +31,10 @@ for (const name of [
   'TENANT_DATABASE_URL',
   'TOKEN_ENCRYPTION_KEY',
   'CURSOR_SECRET',
+  'BILLING_MODE',
+  'WEBHOOK_DATABASE_URL',
+  'SIMULATOR_DATABASE_URL',
+  'SIMULATION_WEBHOOK_SECRET',
 ]) {
   if (process.env[name]) apiEnv[name] = process.env[name];
 }
@@ -41,6 +45,11 @@ for (const name of [
   'LANG',
   'APP_MODE',
   'QUEUE_DATABASE_URL',
+  'BILLING_DATABASE_URL',
+  'SIMULATOR_DATABASE_URL',
+  'BILLING_MODE',
+  'PUBLIC_ORIGIN',
+  'SIMULATION_WEBHOOK_SECRET',
   'TOKEN_ENCRYPTION_KEY',
   'SMTP_HOST',
   'SMTP_PORT',
@@ -49,6 +58,11 @@ for (const name of [
 }
 const children: ChildProcess[] = [];
 function start(args: string[], env: NodeJS.ProcessEnv) {
+  // Dependencies must already be installed. A relocated production snapshot
+  // must not trigger pnpm's automatic install or package-registry requests.
+  env.pnpm_config_verify_deps_before_run = 'warn';
+  env.pnpm_config_offline = 'true';
+  env.npm_config_offline = 'true';
   const child = spawn('pnpm', args, { stdio: 'inherit', env });
   children.push(child);
   child.on('exit', (code) => {

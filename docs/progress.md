@@ -11,7 +11,7 @@ All examples and test identities are synthetic. Status is evidence-based.
 | M2        | PASS — local       | Independent APPROVE; final 48unit/59PG/14browser PASS on built local runtimes, Mailpit real, build/typecheck/lint/format PASS                              |
 | M3        | PASS — local       | Independent APPROVE; final 51unit/81PG/24browser PASS on built local API/worker/Next; four-role Mailpit journey; build/typecheck/lint/format/secrets PASS  |
 | M4        | PASS — local       | Independent APPROVE;59unit/contract,102PG,42Chromium PASS on isolated production snapshot; source hashes match; no M5 or remote action                     |
-| M5        | NOT STARTED        | Depends work foundations; real Stripe TEST access not requested/read; not verified                                                                         |
+| M5        | PASS — simulation  | Independent exact-SHA APPROVE;72unit/137PG/59Chromium, isolated build/hash/secret checks PASS; real provider NOT RUN                                       |
 | M6        | NOT STARTED        | Depends relevant feature paths; may progress independently of provider access                                                                              |
 | M7        | NOT STARTED        | Final completion requires all mandatory gates                                                                                                              |
 
@@ -348,3 +348,148 @@ tests/integration/work.test.ts --maxWorkers=1` =>1 FAIL, actual seeded PG
   includes M4-owned files only. After commit, compare immutable Git blob hashes
   with the tested runtime/config/test snapshot and replay the suites on that HEAD;
   retain the ignored receipt rather than rewriting the immutable commit.
+
+## M5 — delivered locally, simulation only
+
+- Explicit new scope: M5 only, local/CI simulation and synthetic fixtures; no real
+  Stripe/other provider service, live payments, purchase, deployment or exploit
+  reproduction. No push, merge or M6. Real-provider acceptance is deferred by
+  user instruction, never claimed PASS. Preserve previous branch and commits.
+- Git verified clean before switch; fetched origin/main and confirmed exact
+  3fedf8db7d2a0161f1fc976c4e18c296e8df2338. Created isolated local branch
+  codex/m5-simulated-billing at that SHA. Existing feature/project-setup preserved.
+  Coordinator reports main CI47250904646 SUCCESS; not re-executed in this chat.
+- Acceptance to preserve: owner/recent-reauth billing intent, durable reservation
+  across unknown outcomes, local synthetic provider truth separate from billing
+  projection, signature-verified idempotent inbox, generation/lease/fence worker,
+  fresh canonical fetch outside DB locks, clock-based entitlements and every
+  allocation/restore/invitation acceptance, downgrade preserving existing work,
+  user-visible pending/confirmed/simulated state through BFF. No browser return
+  grants Pro. Final unit/PG/HTTPS E2E/full regression/isolated build/review required.
+- Parent policy actual RED: known active Pro resolvedFREE insteadPRO, then full
+  clock matrix3FAIL/1PASS (grace/stale deadlines unimplemented). Shared pure
+  resolver GREEN4unit with exact deadline-epsilon/deadline/deadline+epsilon cases.
+- Parent actual PG allocation RED before binding: stale known-customer Free
+  account below quota still created a team201 instead409 BILLING_STALE. Shared
+  gate now bound to team/project create+restore and invitation create/accept;
+  required schema migration0009 not yet applied, so full GREEN is pending schema.
+- API author actual RED GETbilling expected200/received404; UI author actual HTTPS
+  RED headingBilling absent1FAIL5.7s before page. No setup failures counted.
+- Local environment supplement appended only missing synthetic billing settings;
+  prior values preserved, none printed. New constrained webhook/simulator roles
+  provisioned. Migration0010 replaces applied helper Free5 duplication with a
+  post-consumption shared resolver check in the same Org-locked transaction;
+  stale/overquota rejection must roll back membership, invitation and audit.
+- Morning resumption after quota interruption: existing authors resumed their
+  owned files; branch/base/WIP preserved. Migrations0009+0010 applied successfully
+  (ten total), then frozen; later SQL changes must use a new migration.
+- Parent admission/BFF GREEN:50 focused cases (41BFF unit,4policy unit,5actualPG)
+  PASS after fixing two test-harness mistakes (preconstructed Supertest requests
+  reused a closed ephemeral listener; a broad test edit called a Promise). These
+  were not production RED. Direct cases cover Pro sixth-member acceptance, all
+  six growth/restore/acceptance paths stale, rollback, preserved work, downgrade/
+  stale replay and observed Org-lock wait followed by committed downgrade.
+- Parent BFF actual RED simulation-events POST404instead202; one explicit POST
+  route added, GET405stilldenied. No mutation retries or BFF domain authority.
+- Parent readiness actual RED: four prerequisite changes still returned200instead
+  503 (customer-helper EXECUTE, simulator RLS, simulator SELECT, excess billing
+  work-read grant). GREEN full17health cases after role/RLS/policy/ACL/helper
+  checks; temporary privileges restored in finally. No external targets.
+- UI author reports14 explicit mock-response contracts PASS9.2s, TS/lint/format
+  and mobile accessibility targeted checks PASS. Actual billing flow not yet run.
+- Independent preliminary review found a lost-sync race: current-generation job
+  could be discarded behind an older live lease, then old worker rejected by
+  generation. Backend author is correcting and adding controlled fetch-barrier
+  PG proof. This is not a final APPROVE; exact candidate review remains required.
+- Explicit coordinator resumption: M5 only on codex/m5-simulated-billing above
+  exact main3fedf8d; keep WIP, simulation/synthetic defensive tests only, no real
+  provider, push, deployment or M6. A setup-verification interruption preserved
+  all files; backend's latest fixes had not been replayed at that checkpoint.
+- Migration0012 applied after backend confirmed a safe DDL window. Eleven
+  migrations total;0009/0010 unchanged. Prisma schema includes separate simulator
+  truth, composite reservation relation and an explicit redundant compound unique
+  required for its1:1 model (organization PK already enforces cardinality).
+  Prisma format/validate/generate PASS. Introspection/validator scaffolding errors
+  are tooling failures, never behavioral RED.
+- Preliminary review also found incomplete expiry, multiplied reconcile chains,
+  missing retry/exhausted-lease recovery, non-atomic queue fencing and ambiguous
+  duplicate signature timestamps. Author preserved actual lease/expiry/coalescing
+  REDs and is expanding controlled PG regressions; no final approval inferred.
+- Backend Swagger metadata now generates billing OpenAPI and UI TypeScript,
+  including nullable expiry and principal-dependent state fields. Three artifact
+  consistency cases PASS; complete current unit replay70PASS/9files/2.44s.
+  Contracts:check, TypeScript and lint PASS at this checkpoint. Later changes
+  still require the final full replay. No external credentials/services used.
+- Parent added mail/billing polling with independent error boundaries in the
+  existing worker process, without launching background billing during focused
+  PG tests. Actual HTTPS billing journey is written but not yet executed.
+- Backend resumed focused baseline:7 actualPG+3unit PASS (2.63s). Parent's six
+  additional actualPG billing-role/constraint cases PASS390ms: webhook INSERT-only
+  plus live/org WCO refusal, runtime work/identity denial, simulator/projection
+  separation, org-local worker context and mail invisibility, minimal queue mapping,
+  tenant projection denial and deferred cross-org reservation FK rejection.
+- UI final author freeze:16 mock-response UI cases PASS10.3s, web TypeScript,
+  lint/format PASS. Two actual scheduled-cancellation REDs preceded its notice;
+  confirmed server period renders semantic time or an explicit unknown-date
+  fallback. Generated DTO aliases now exclusively define billing client types.
+- Backend expanded focused replay:14 actualPG+3unit PASS17total/4.31s. Controlled
+  fetch-generation, same-generation busy requeue, lease-only reclaim, apply-stage
+  lease-expiry rollback, historical checkout, delinquency episode, provider fetch
+  retry, tenth-attempt crash sweep and both scoped local replay paths pass.
+  Authorization and remaining recovery cases are being finalized before freeze.
+- Parent early actual billing Chromium journey PASS1case/21.4s (22.2s command),
+  no response interception, against source API/Next and running mail+billing
+  worker through HTTPS Caddy/BFF. Pro requires202 intent, OPEN stillFree, then
+  signed inbox/canonical projection. Pro third team succeeds; portal failures do
+  not extend grace, invoice recovers, scheduled cancellation keepsPro, immediate
+  cancellation returnsFree with3teams preserved and next allocation409. Member
+  usage/operation redaction and direct mutation403 pass. Public Caddy webhook
+  valid/duplicate200, bad signature/live/malformed400, durable one-event count
+  and old-event canonicalFree pass. Services stopped afterward before PG races.
+  Final isolated production build and complete browser replay remain required.
+- Final backend freeze:20 actualPG billing cases and5 offline unit cases PASS.
+  Provenance: original missing GET, lost generation, incomplete expiry and
+  sequential reconcile multiplication were observed REDs; added owner-transfer,
+  busy-lock/coalescing, apply rollback, retries/replay and old-subscription cases
+  first ran GREEN after fixes and are regression evidence, not retroactive TDD.
+  Local CLI query-override guard has an additional observed offline RED: a
+  loopback URL with override parameters reached simulation-mode validation
+  instead of local-target refusal. APP_MODE production prevented DB-client
+  construction, so no remote connection attempt occurred. GREEN5unit/327ms.
+- Frozen-source final replay: `pnpm test:integration`137PASS/11files/24.68s;
+  `pnpm test:unit`72PASS/9files/2.37s; `pnpm typecheck`, `pnpm lint`,
+  `pnpm format:check`, `pnpm contracts:check` and `git diff --check` PASS.
+  No background worker ran during the PG suite. API/worker/UI/runtime source is
+  frozen for the isolated production build and exact-SHA review; documentation
+  may record subsequent evidence without changing those tested bytes.
+- Isolated production `pnpm build:isolated` PASS: snapshot
+  `.local/production-build-a5biGG`; locked local dependencies copied with verbatim
+  relative links, no fresh installation, network fetch, original .next/dist or
+  .env copied. Expected pnpm relocated-workspace warnings are retained; launch
+  also forces warning-only dependency verification and offline mode per child.
+- Production runtime launched from that exact snapshot, with original ignored
+  local settings read by the filtered launcher only.173 non-documentation
+  source/config/test hashes match current source and copied snapshot, no .env.
+  Receipt: ignored `.local/m5-runtime-integrity.json` and last-production-build.
+- Final actual `pnpm test:e2e`:59PASS/Chromium/51.2s against isolated compiled
+  API/worker/Next behind HTTPS Caddy/BFF/PG/Mailpit. Distribution:51 UI contract
+  cases with selected mocked responses and8 real network/transport/identity/
+  organization/work/billing cases. Actual M5 billing story19.5s, no response
+  mocks. All original M0–M4 browser cases also pass. No provider, remote CI,
+  fresh-install, image-scan, restore-drill or deployment claim is implied.
+- Redacted Gitleaks source scan PASS/no leaks across186 Git-eligible project
+  files/1.21MB. Ignored credentials/dependencies/builds excluded. Candidate
+  commit and exact-SHA independent review are the remaining delivery gates;
+  tests alone are not final approval. Compiled task services stopped cleanly
+  after browser verification; pre-existing Compose dependencies preserved.
+
+- Independent exact-candidate review APPROVE for
+  a96bc0ead29add4b17227b9fe87f83f946a59e39 (base3fedf8d). Reviewer independently
+  verified the clean checkout,173 immutable source/config/test hashes and2 public
+  OpenAPI artifacts against the compiled snapshot, and examined the parent's
+  complete executed evidence. Reviewer did not execute tests or edit files.
+- This final documentation record changes no implementation, migration, contract,
+  runtime configuration or test byte. Its own immutable follow-up SHA also needs
+  independent confirmation before handoff; the final binding and evidence are
+  retained in ignored .local/m5-commit-proof.json, without rewriting commits.
+  Stop at the approved local M5 candidate. No push, merge, deployment or M6.

@@ -8,7 +8,7 @@ async function main() {
   }
   const pool = new Pool({ connectionString: url });
   try {
-    for (const key of ['AUTH', 'TENANT', 'BILLING', 'QUEUE']) {
+    for (const key of ['AUTH', 'TENANT', 'BILLING', 'QUEUE', 'WEBHOOK', 'SIMULATOR']) {
       const name = `p9_${key.toLowerCase()}`;
       const password = process.env[`${key}_DB_PASSWORD`];
       if (!password || !/^[a-f0-9]{64}$/.test(password))
