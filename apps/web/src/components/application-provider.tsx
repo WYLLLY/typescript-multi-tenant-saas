@@ -22,7 +22,9 @@ export type LocalNavigationTarget =
 function safeLocalTarget(target: LocalNavigationTarget): boolean {
   if (['/login', '/account', '/organizations'].includes(target)) return true;
   const uuid = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}';
-  return new RegExp(`^/organizations/${uuid}(?:/members|/teams/${uuid})?$`).test(target);
+  return new RegExp(
+    `^/organizations/${uuid}(?:/members|/teams/${uuid}|/projects(?:/${uuid})?|/tasks(?:/${uuid})?)?$`,
+  ).test(target);
 }
 
 interface ApplicationContext {

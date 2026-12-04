@@ -10,7 +10,7 @@ All examples and test identities are synthetic. Status is evidence-based.
 | M1        | PASS — local       | Independent final APPROVE;31 PG integration/38 BFF unit/3 HTTPS browser PASS after fixes; typecheck/lint/format/API+web build PASS; remote CI not executed |
 | M2        | PASS — local       | Independent APPROVE; final 48unit/59PG/14browser PASS on built local runtimes, Mailpit real, build/typecheck/lint/format PASS                              |
 | M3        | PASS — local       | Independent APPROVE; final 51unit/81PG/24browser PASS on built local API/worker/Next; four-role Mailpit journey; build/typecheck/lint/format/secrets PASS  |
-| M4        | NOT STARTED        | Depends M3                                                                                                                                                 |
+| M4        | PASS — local       | Independent APPROVE;59unit/contract,102PG,42Chromium PASS on isolated production snapshot; source hashes match; no M5 or remote action                     |
 | M5        | NOT STARTED        | Depends work foundations; real Stripe TEST access not requested/read; not verified                                                                         |
 | M6        | NOT STARTED        | Depends relevant feature paths; may progress independently of provider access                                                                              |
 | M7        | NOT STARTED        | Final completion requires all mandatory gates                                                                                                              |
@@ -231,3 +231,120 @@ tests/unit/bff.test.ts -t 'forwards a permitted API read'`: **1failed**, expecte
     published on main at f9cdd28 (CI47045279074); this chat did not reverify that
     remote run and performs no publication. Stop at the next immutable local M3
     commit and hand its SHA to the coordinator. Do not start M4.
+
+## M4 — delivered locally
+
+- New authorization: M4 ONLY, preserving clean branch feature/project-setup at
+  4ddfd44c77982d9e3b9aaea737c434dd6b17d4f6. Stop at final immutable local commit;
+  no push/PR/merge/deployment or M5. Coordinator reports M3 main verified with
+  CI47146765922 SUCCESS; this chat does not reverify that remote execution.
+- Acceptance: project/task/comment CRUD and parent archive/read-only semantics;
+  team content scope for direct/nested IDs, searches and assignees; three active
+  Free projects; logical task/comment deletion with redacted tombstones; required
+  optimistic versions; atomic audit; idempotent creates; bounded literal search,
+  filters and signed keyset cursors. Every ordinary write uses parent/resource
+  locks after fresh identity/org/membership checks. Structural creation/lifecycle
+  and task number allocation take Org UPDATE at entry, with no lock upgrade.
+- Required gates: behavioral RED before implementation; unit validation/cursor/
+  permissions; actual PG constraints/scope/ETags/idempotency and deterministic
+  create/archive/edit/delete/comment races; Chromium HTTPS real work journey and
+  keyboard UI contracts; compiled API/worker/Next isolated local build; complete
+  regression; independent read-only APPROVE. No provider/M5 claim.
+- Parent actual BFF RED: `pnpm exec vitest run tests/unit/bff.test.ts -t 'M4
+read-only'` =>2 FAIL/38 filtered: new organization task search and project
+  assignees reads returned404 instead200. Only two GET allowlist entries added;
+  tests also require POST405 without another upstream request.
+- API author actual RED before module: `pnpm exec vitest run
+tests/integration/work.test.ts --maxWorkers=1` =>1 FAIL, actual seeded PG
+  principal/project GET organizations/:org/projects returned404 instead200.
+  No new migration expected; existing work tables/indexes already cover M4.
+- Parent BFF GREEN: full40 unit transport cases PASS, including both new GETs
+  and POST405 deny-without-forwarding. UI author RED before pages: actual HTTPS
+  `/organizations/:org/projects` heading Projects absent,1 FAIL5.9s (only
+  identity/directory responses mocked). UI implementation then began.
+- Independent contract review requested concurrent same-key comment creation
+  serialization under Org SHARE and live-resource/deletion checks on creation
+  replay. Contract clarified: no cached body resurrection after logical removal;
+  replay resolves current authorized live DTO or404, with no new allocation.
+- Interruption/resumption: subagents reached a usage limit on Dec3 and resumed
+  Dec4 under explicit M4-only instruction. All files preserved; no M4 completion
+  or commit was claimed. Remaining gates include Unicode fixes, full regression,
+  actual work browser story, isolated production build and final independent review.
+- Review identified a real text-validation discrepancy: validator Length ignores
+  some presentation selectors but PostgreSQL length counts code points. API author
+  captured focused behavioral RED after resumption:320-code-point title returned
+  500 instead422 (one failure/20 filtered) before the validation fix. UI manual
+  UTF-16 counts/native maxlength also require a long-emoji edit regression.
+- Parent public-contract regression RED: two tests failed on generated request
+  schemas missing additionalProperties:false and nonempty-patch minProperties.
+  A shared-parser policy pass derives these from request-body schema references;
+  backend field metadata remains the authority. GREEN four public-artifact tests,
+  including mutation headers, integer limits, error responses and ETags.
+- Generator runs without dotenv or actual credentials, with unreachable local
+  connection placeholders, and produces OpenAPI plus TypeScript consumed by UI.
+  Protocol metadata now includes CSRF/Origin, idempotency/version headers and
+  Problem Details. Final artifact regeneration/check awaits frozen source.
+- Unicode fixes GREEN after captured RED: SQL-aligned code-point validation for
+  titles/descriptions/comments/q; valid160-emoji titles and10000-emoji comments
+  accepted, presentation-selector overflow rejected422 before storage. UI5001-
+  emoji edit RED then GREEN; native UTF-16 caps doubled with code-point domain
+  validation retained. Emoji boundary/overlength cases are explicitly verified.
+- Literal-search PG test exposed an actual JavaScript/SQL escape mismatch; fixed
+  with a literal `!` escape for `!%_` without weakening backslash/wildcard tests.
+  Metadata error response media type now application/problem+json; one public
+  artifact regression failed before that correction and four pass afterward.
+- Parent frozen-backend regression:59unit PASS/6files (1.90s),102 actualPG PASS/
+  8files (16.27s), contracts:check PASS; typecheck/lint/format PASS. No M4 migration:
+  eight existing migrations remain authoritative and unchanged.
+- First isolated source/dependency/output snapshot built successfully. Pnpm
+  initially refreshed relocated workspace metadata automatically (already up to
+  date); builder now scopes offline mode plus warning-only dependency verification
+  to prevent build-time auto-install. No global setting changed. Final rebuilt
+  snapshot with these settings remains required. Dependencies are reused/copied
+  locally, not a clean dependency installation claim. No source .env/.next/dist
+  copied; runtime launch reads original local settings only through the filtered
+  orchestrator. SHA256 receipt records every copied Git-eligible source file.
+- Real work Chromium story PASS4.2s against the first isolated compiled API/
+  worker/Next behind actual Caddy/BFF/PG. A test synchronization issue initially
+  matched textarea draft text before comment commit; assertions now await the
+  rendered comment article and closed editor. Page counts also use web-first
+  assertions before copying texts. No production assertion or guard weakened.
+- UI final author replay:17 contracts PASS7.3s against compiled snapshot. A
+  proposed pagination-button finding was corrected by reviewer: frozen code
+  already had type=button; additional test proves picker pagination cannot submit
+  task filters. This coverage test passed initially; no invented RED claimed.
+- Independent frozen-source review APPROVE, conditional on final complete
+  production replay and source-snapshot integrity check. M5 remains untouched.
+- Final isolated build: first copy attempt hid absolute symlink relocation behind
+  pnpm's automatic metadata refresh; the next warning-only build exposed a
+  Next package-resolution failure. These were build infrastructure failures,
+  not behavioral RED. Builder now preserves symlinks verbatim and checks critical
+  dependency realpaths stay inside the snapshot. No package install is allowed
+  during the final offline/warning-only build; no global setting was changed.
+  Final `pnpm build:isolated` PASS in `.local/production-build-iI9PFm` with fresh
+  API/worker/dist and Next standalone output. Local pinned dependencies were
+  copied, not freshly installed. Expected relocated-workspace warning retained.
+- Final production launch used exactly the receipt's snapshot cwd, with original
+  ignored `.env` read only by the filtered launcher (never copied into snapshot).
+  Parent verified116 runtime/config/test source SHA256 hashes matched that build,
+  critical dependencies resolve inside it and snapshot has no `.env`.
+- Final actual `pnpm test:e2e`: **42 PASS / Chromium /28.1s** through HTTPS Caddy,
+  BFF and the isolated compiled runtimes. M4 real story4.0s; no network response
+  mocks in that story. It proves project/task/comment CRUD, calendar date and
+  assignee, inert markup as text, comment tombstone, real412/reload, six-row keyset
+  traversal, status action with keyboard, scoped search and404/403 refusals,
+  project archive/read-only/restore, task removal hiding its comments, and audit.
+  Distribution:35 UI contract cases with selected mocked responses, three real
+  transport cases and four actual identity/network/workspace/work cases.
+- Final `pnpm typecheck`, `pnpm lint`, `pnpm format:check`,
+  `pnpm contracts:check`, `git diff --check`: PASS. Backend source unchanged since
+  parent59unit/102PG replay. No M4 migration, remote CI execution or provider test.
+  Independent final APPROVE and exact limits are recorded in
+  [m4-review](reviews/m4-review.md). Only documentation advances after the recorded
+  source snapshot. Final commit must preserve these runtime/config/test bytes;
+  stop at publication gate.
+- Final redacted Gitleaks scan PASS/no leaks across152 Git-eligible project files;
+  ignored credentials, dependencies and build/test artifacts excluded. Commit
+  includes M4-owned files only. After commit, compare immutable Git blob hashes
+  with the tested runtime/config/test snapshot and replay the suites on that HEAD;
+  retain the ignored receipt rather than rewriting the immutable commit.
