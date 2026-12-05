@@ -5,6 +5,7 @@ import { get } from 'node:https';
 import { compose, docker, local, targets } from './container-common.mjs';
 
 await mkdir(local, { recursive: true, mode: 0o700 });
+const receipt = JSON.parse(await readFile(join(local, 'image-build-receipt.json'), 'utf8'));
 const checks = [];
 function assert(condition, code) {
   if (!condition) throw new Error(code);
@@ -48,6 +49,23 @@ for (const target of targets) {
 }
 const ids = compose(['ps', '-q'], { capture: true }).trim().split(/\s+/).filter(Boolean);
 const containers = JSON.parse(docker(['inspect', ...ids], { capture: true }));
+for (const [service, target] of Object.entries({
+  web: 'web',
+  api: 'api',
+  worker: 'worker',
+  db: 'postgres',
+  mail: 'mailpit',
+  edge: 'caddy',
+})) {
+  const running = containers.find(
+    (item) => item.Config.Labels['com.docker.compose.service'] === service,
+  );
+  const built = receipt.images.find((item) => item.target === target);
+  assert(
+    running?.State.Running && built && running.Image === built.id,
+    `${service}_RUNNING_IMAGE_MATCHES_BUILD`,
+  );
+}
 for (const service of ['web', 'api', 'worker', 'edge', 'mail']) {
   const container = containers.find(
     (item) => item.Config.Labels['com.docker.compose.service'] === service,
@@ -102,7 +120,7 @@ const status = await new Promise((resolve, reject) =>
 assert(status === 200, 'HTTPS_EDGE_LOGIN');
 const direct = await fetch('http://127.0.0.1:4100/api/v1/me');
 assert(direct.status === 401, 'DIRECT_API_REQUIRES_BFF');
-const receipt = JSON.parse(await readFile(join(local, 'image-build-receipt.json'), 'utf8'));
+
 assert(receipt.state === 'PASS', 'COMPLETE_IMAGE_BUILD_RECEIPT');
 // List every regular file in every layer; do not extract arbitrary archive paths.
 for (const image of receipt.images) {

@@ -16,6 +16,7 @@ test('browser enters the actual HTTPS Caddy -> Next BFF -> private Nest flow', a
 
 test('public entry refuses unknown paths, methods, forged origins and oversized JSON', async ({
   request,
+  baseURL,
 }) => {
   expect((await request.get('/api/v1/unknown')).status()).toBe(404);
   expect((await request.put('/api/v1/me', { data: {} })).status()).toBe(405);
@@ -30,7 +31,7 @@ test('public entry refuses unknown paths, methods, forged origins and oversized 
   expect(
     (
       await request.post('/api/v1/auth/login', {
-        headers: { Origin: 'https://localhost:3443', 'X-CSRF-Token': 'synthetic' },
+        headers: { Origin: new URL(baseURL!).origin, 'X-CSRF-Token': 'synthetic' },
         data: { value: 'x'.repeat(70000) },
       })
     ).status(),

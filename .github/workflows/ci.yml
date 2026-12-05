@@ -34,6 +34,7 @@ jobs:
       - run: pnpm build:isolated
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm containers:setup && pnpm containers:build
+      - run: node scripts/container-postgres-probe.mjs
       - run: node scripts/container-log-probe.mjs
       - run: pnpm containers:up
       - run: pnpm containers:verify
