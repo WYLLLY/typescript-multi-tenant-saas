@@ -23,6 +23,13 @@ jobs:
         with:
           node-version: '24.23.0'
           cache: pnpm
+      - name: Reserve disk space on the ephemeral Ubuntu runner
+        if: runner.environment == 'github-hosted' && runner.os == 'Linux'
+        run: |
+          df -h .
+          # This release has no Android build; remove only the bundled SDK from the VM.
+          sudo rm -rf -- /usr/local/lib/android/sdk
+          df -h .
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies
       - run: pnpm setup:local
       - run: docker compose up -d --wait db mail
@@ -49,7 +56,9 @@ jobs:
       - run: node scripts/with-production-env.mjs acceptance:restart
       - run: node scripts/with-production-env.mjs db:restore-drill
       - name: Source secrets, lockfile SCA, image SBOM and vulnerability gates
-        run: pnpm containers:scan
+        run: |
+          df -h .
+          pnpm containers:scan
       - if: always()
         run: |
           if [ -f .local/m7/compose.env ]; then pnpm containers:down; fi

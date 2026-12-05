@@ -806,3 +806,11 @@ now uses the same tested single-archive lifetime and exports the already
 verified image ID. It still inspects every regular file in every layer. The
 runner-only cache reclaim now happens just after the build, before either of
 the two export-heavy gates. No scan or validation is skipped.
+
+Run 47491616063 passed runtime verification, Chromium, restart and restore, but
+the final scan still ran out of disk while exporting a single image. The hosted
+VM had 3.9 GiB available after building, and pruning the build cache reclaimed
+nothing. Runner space is now reserved before dependency installation by
+removing the unused bundled Android SDK, only on the ephemeral GitHub-hosted
+Linux runner. Disk availability is logged again immediately before scanning.
+Local Docker behavior and the required checks are unchanged.
