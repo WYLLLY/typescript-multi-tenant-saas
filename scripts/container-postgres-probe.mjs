@@ -86,6 +86,16 @@ try {
     }
   }
   if (!ready) throw new Error('POSTGRES_FRESH_INIT_FAILED');
+  docker(
+    [
+      'exec',
+      name,
+      'sh',
+      '-c',
+      "test ! -e /usr/local/bin/gosu && grep -q 'exec su-exec postgres' /usr/local/bin/docker-entrypoint.sh && grep -q 'exec su-exec postgres' /usr/local/bin/docker-ensure-initdb.sh",
+    ],
+    { capture: true },
+  );
   const uid = docker(['exec', name, 'sh', '-c', "awk '/^Uid:/ {print $2}' /proc/1/status"], {
     capture: true,
   }).trim();
@@ -149,6 +159,7 @@ try {
         imageId: image.Id,
         uid,
         checks: [
+          'obsolete Go helper absent; both entry scripts use su-exec',
           'fresh volume initialization',
           'nonroot PostgreSQL PID1',
           'explicit provisioning',

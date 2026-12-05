@@ -1,6 +1,7 @@
 FROM postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71 AS postgres
 RUN apk add --upgrade --no-cache busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libxml2=2.13.9-r5 su-exec=0.3-r0
-RUN rm /usr/local/bin/gosu && ln -s /sbin/su-exec /usr/local/bin/gosu
+RUN rm /usr/local/bin/gosu
+RUN sed -i 's/exec gosu postgres /exec su-exec postgres /g' /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-ensure-initdb.sh && ! grep -q 'exec gosu' /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-ensure-initdb.sh
 
 FROM axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d AS mailpit
 USER root

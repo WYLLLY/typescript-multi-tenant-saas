@@ -11,7 +11,7 @@
   },
   "configSha256": "99fd1c568472fdad94ed142f004cfba1f77d0a509ad00b160b1fe5b2bbe63d72",
   "composeSha256": "192c593d9c34b33843cae007428cca652105f964df7c934cd62d7e4000782cfe",
-  "recipeSha256": "98cdac30799ed4724d7d80f2c99312584981f904201e8eabc6988a63de87040a",
+  "recipeSha256": "856038abaddec75030c6fbadbe0cfc1c507849c04fc5afb657589629018101fb",
   "adaptedSha256": "730da0806c4fe4dd02b58f04fe2024c7f0c7dcc71063cddbb164821092e243c7",
   "basis": "Independent read-only vendor advisory and Caddy v2.11.9 source reachability assessment. This is a fixed local configuration inference, not proof for arbitrary Caddy configuration or a clean scan. Final immutable-SHA review remains required.",
   "findings": [
