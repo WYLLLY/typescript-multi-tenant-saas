@@ -782,3 +782,20 @@ document diff rather than pretending all documentation bytes stayed unchanged.
   `.local/m7/fixture-portability-proof.json` and the coordinator handoff. No push,
   PR update, merge or deployment is performed here. The coordinator must rerun
   remote CI before exercising the publication gate.
+
+## M7 PR6 follow-up — bounded scan archive lifetime
+
+CI run 47486708977 passed the Docker probes, Chromium suite, restart acceptance
+and restore drill. The final gate failed with runner ENOSPC during the second
+image export; it did not report a vulnerability policy failure. The web scan
+had completed. The archive lifetime regression first failed against persistent
+storage, then passed with an isolated directory per image. The regression
+also checks cleanup of partial Docker saves and preservation of unrelated
+files. The full local unit suite passed (167 tests), along with lint, formatting
+and diff checks. Independent read-only review found no blocker for CI.
+
+Only the current image's archive is retained through that image's verification
+and SBOM scan. The GitHub-hosted runner reclaims unused builder cache after
+the runtime tests, before scanning. All original scan inputs, integrity checks
+and policies still apply. The corrected SHA still requires a full green CI
+run before merge.

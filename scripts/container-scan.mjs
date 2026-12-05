@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
+import { withImageArchive } from './container-scan-archive.mjs';
 import { caddyExceptions } from './container-caddy-exceptions.mjs';
 import { docker, local, root, scanner, targets } from './container-common.mjs';
 import {
@@ -66,7 +67,11 @@ for (const [image, name] of images) {
   const expected = build.images.find((item) => item.target === name);
   if (!expected || expected.id !== metadata.Id)
     throw new Error('IMAGE_SCAN_BUILD_IDENTITY_MISMATCH');
-  const archive = join(archives, `${name}.tar`);
+  await withImageArchive(archives, (archive) =>
+    scanArchivedImage(archive, name, metadata, expected),
+  );
+}
+async function scanArchivedImage(archive, name, metadata, expected) {
   docker(['image', 'save', '--output', archive, metadata.Id]);
   await chmod(archive, 0o600);
   const manifest = JSON.parse(execFileSync('tar', ['-xOf', archive, 'manifest.json']).toString());
