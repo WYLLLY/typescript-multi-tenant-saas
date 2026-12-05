@@ -1,3 +1,4 @@
+import { browserFixtureEnvironment } from './local-environment';
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { hash } from 'argon2';
@@ -42,12 +43,7 @@ test('real HTTPS insights: team-scoped dashboards, admin audit, keyset filters, 
   baseURL,
 }) => {
   test.setTimeout(120000);
-  const url = process.env.MIGRATOR_DATABASE_URL!;
-  if (
-    process.env.APP_MODE !== 'local' ||
-    !['127.0.0.1', 'localhost'].includes(new URL(url).hostname)
-  )
-    throw new Error('Requires the isolated local synthetic database');
+  const url = browserFixtureEnvironment().databaseUrl;
   const db = new Pool({ connectionString: url });
   const password = `Synthetic-Insights-${randomUUID()}`,
     passwordHash = await hash(password);

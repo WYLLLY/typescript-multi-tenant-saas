@@ -2,11 +2,13 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { HttpException } from '@nestjs/common';
 import type { AuthenticatedPrincipal } from '../identity/types';
+import { createOperations } from '../../../../packages/runtime/src/operations';
 
 export type TenantTransaction = Prisma.TransactionClient;
 
 export class TenantDatabase {
   private readonly client: PrismaClient;
+  private readonly operations = createOperations('database');
   constructor(url: string, poolSize = 8) {
     this.client = new PrismaClient({
       adapter: new PrismaPg({ connectionString: url, max: poolSize }),
@@ -36,49 +38,61 @@ export class TenantDatabase {
     work: (tx: TenantTransaction) => Promise<T>,
     principal?: AuthenticatedPrincipal,
   ): Promise<T> {
-    return this.client.$transaction(
-      async (tx) => {
-        await tx.$executeRaw`SET LOCAL lock_timeout='2s'`;
-        if (principal) {
-          const [current] = await tx.$queryRaw<
-            { user_id: string; session_id: string; credential_version: number }[]
-          >`SELECT * FROM public.lock_session(${principal.tokenHash})`;
-          if (
-            !current ||
-            current.user_id !== principal.userId ||
-            current.session_id !== principal.sessionId ||
-            current.credential_version !== principal.credentialVersion
-          ) {
-            throw new HttpException({ code: 'SESSION_INVALID', title: 'Session expired' }, 401);
+    const finish = this.operations.begin('tenant.transaction');
+    return this.client
+      .$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SET LOCAL lock_timeout='2s'`;
+          if (principal) {
+            const [current] = await tx.$queryRaw<
+              { user_id: string; session_id: string; credential_version: number }[]
+            >`SELECT * FROM public.lock_session(${principal.tokenHash})`;
+            if (
+              !current ||
+              current.user_id !== principal.userId ||
+              current.session_id !== principal.sessionId ||
+              current.credential_version !== principal.credentialVersion
+            ) {
+              throw new HttpException({ code: 'SESSION_INVALID', title: 'Session expired' }, 401);
+            }
           }
-        }
-        await tx.$queryRaw`SELECT set_config('app.user_id',${userId},true), set_config('app.organization_id',${organizationId ?? ''},true)`;
-        if (organizationId) {
-          const locked = exclusive
-            ? await tx.$queryRaw<
-                { id: string }[]
-              >`SELECT id FROM organizations WHERE id=${organizationId}::uuid FOR UPDATE`
-            : await tx.$queryRaw<
-                { id: string }[]
-              >`SELECT id FROM organizations WHERE id=${organizationId}::uuid FOR SHARE`;
-          // READ COMMITTED: this is a NEW statement/snapshot after any lock wait.
-          const member = await tx.$queryRaw<
-            { role: string }[]
-          >`SELECT role FROM memberships WHERE organization_id=${organizationId}::uuid AND user_id=${userId}::uuid`;
-          if (!locked.length || !member.length)
-            throw Object.assign(new Error('Resource not found'), {
-              status: 404,
-              code: 'NOT_FOUND',
-            });
-        }
-        return work(tx);
-      },
-      {
-        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
-        maxWait: 5000,
-        timeout: 10000,
-      },
-    );
+          await tx.$queryRaw`SELECT set_config('app.user_id',${userId},true), set_config('app.organization_id',${organizationId ?? ''},true)`;
+          if (organizationId) {
+            const locked = exclusive
+              ? await tx.$queryRaw<
+                  { id: string }[]
+                >`SELECT id FROM organizations WHERE id=${organizationId}::uuid FOR UPDATE`
+              : await tx.$queryRaw<
+                  { id: string }[]
+                >`SELECT id FROM organizations WHERE id=${organizationId}::uuid FOR SHARE`;
+            // READ COMMITTED: this is a NEW statement/snapshot after any lock wait.
+            const member = await tx.$queryRaw<
+              { role: string }[]
+            >`SELECT role FROM memberships WHERE organization_id=${organizationId}::uuid AND user_id=${userId}::uuid`;
+            if (!locked.length || !member.length)
+              throw Object.assign(new Error('Resource not found'), {
+                status: 404,
+                code: 'NOT_FOUND',
+              });
+          }
+          return work(tx);
+        },
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+          maxWait: 5000,
+          timeout: 10000,
+        },
+      )
+      .then(
+        (value) => {
+          finish({ outcome: 'ok' });
+          return value;
+        },
+        (error) => {
+          finish({ outcome: 'failed' });
+          throw error;
+        },
+      );
   }
   async readiness(): Promise<boolean> {
     const [row] = await this.client.$queryRaw<{ ok: boolean }[]>`
@@ -189,6 +203,7 @@ export class TenantDatabase {
   }
   async close() {
     await this.client.$disconnect();
+    await this.operations.close();
   }
   async onModuleDestroy() {
     await this.close();

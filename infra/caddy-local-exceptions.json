@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "scope": "LOCAL_SIMULATION_ONLY",
+  "reviewedAt": "2026-12-04T00:00:00Z",
+  "expiresAt": "2027-01-03T00:00:00Z",
+  "version": "v2.11.9",
+  "upstream": "caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0",
+  "binaries": {
+    "arm64": "762d7763ed8e303d50bf11fb0274627266907ea8c170720d7d9a6fd0b9bf5c65",
+    "amd64": "a563843e11cbce39c557bd429ebb787d56f49d51d9bbb3292cd9b36b37a60cdf"
+  },
+  "configSha256": "99fd1c568472fdad94ed142f004cfba1f77d0a509ad00b160b1fe5b2bbe63d72",
+  "composeSha256": "192c593d9c34b33843cae007428cca652105f964df7c934cd62d7e4000782cfe",
+  "recipeSha256": "856038abaddec75030c6fbadbe0cfc1c507849c04fc5afb657589629018101fb",
+  "adaptedSha256": "730da0806c4fe4dd02b58f04fe2024c7f0c7dcc71063cddbb164821092e243c7",
+  "basis": "Independent read-only vendor advisory and Caddy v2.11.9 source reachability assessment. This is a fixed local configuration inference, not proof for arbitrary Caddy configuration or a clean scan. Final immutable-SHA review remains required.",
+  "findings": [
+    {
+      "id": "CVE-2026-116587",
+      "package": "github.com/go-jose/go-jose/v3",
+      "version": "v3.0.5",
+      "severity": "HIGH",
+      "reason": "Affected untrusted RSA private JWK/JWS parsing is unreachable in the fixed internal X509/PEM issuer and reverse proxy configuration; no ACME server, JWT handler or admin API.",
+      "source": "https://github.com/go-jose/go-jose/security/advisories/GHSA-mgcc-cww5-fp2q"
+    },
+    {
+      "id": "CVE-2026-78661",
+      "package": "golang.org/x/net",
+      "version": "v0.60.0",
+      "severity": "HIGH",
+      "reason": "Affected x/net/html Parse functions are not activated by the fixed byte-copying reverse proxy handlers; no templates or HTML parser route.",
+      "source": "https://pkg.go.dev/vuln/GO-2026-6860"
+    }
+  ]
+}

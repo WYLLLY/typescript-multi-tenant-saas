@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "node": "node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f",
+  "runtime": "gcr.io/distroless/cc-debian13:nonroot@sha256:29ee70762214fe8190cea04ef1c0a84a8365879e047ce8f911ae5a5ab2355fa2",
+  "openssl": {
+    "version": "3.5.10-1~deb13u1",
+    "sha256": {
+      "arm64": "4b4eaf64e5c5eccbbd561f30620f4e37e66b32de0cde5f90c7c44f5c2a42fc56",
+      "amd64": "0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031"
+    }
+  },
+  "scanner": "aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+  "databaseMaximumAgeHours": 48,
+  "blockedSeverities": ["HIGH", "CRITICAL"],
+  "includeUnfixed": true,
+  "exceptions": [],
+  "sources": [
+    "https://hub.docker.com/_/node",
+    "https://github.com/GoogleContainerTools/distroless",
+    "https://packages.debian.org/trixie/arm64/libssl3t64/download",
+    "https://packages.debian.org/trixie/amd64/libssl3t64/download",
+    "https://github.com/aquasecurity/trivy/releases/tag/v0.77.0",
+    "https://trivy.dev/docs/latest/target/container_image/"
+  ]
+}

@@ -1,11 +1,13 @@
 import 'server-only';
 import type { BffConfig } from './bff';
+import { webRuntime } from '../../../../packages/runtime/src/config';
 
 /** Read on the server at request time, so builds never require runtime secrets. */
 export function bffEnvironment(): BffConfig {
-  return {
-    apiOrigin: process.env.API_INTERNAL_URL ?? '',
-    publicOrigin: process.env.PUBLIC_ORIGIN ?? '',
-    internalToken: process.env.BFF_TOKEN ?? '',
-  };
+  try {
+    return webRuntime();
+  } catch {
+    // Closed proxy validation returns a bounded private 503 without forwarding.
+    return { apiOrigin: '', publicOrigin: '', internalToken: '' };
+  }
 }

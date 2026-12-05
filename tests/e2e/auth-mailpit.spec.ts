@@ -1,3 +1,4 @@
+import { browserFixtureEnvironment } from './local-environment';
 import 'dotenv/config';
 import { createHash, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
@@ -17,7 +18,9 @@ async function emailToken(
   await expect
     .poll(
       async () => {
-        const res = await request.get('http://127.0.0.1:18025/api/v1/messages');
+        const res = await request.get(
+          `${browserFixtureEnvironment().mailpitOrigin}/api/v1/messages`,
+        );
         const data = (await res.json()) as { messages: MailSummary[] };
         id =
           data.messages.find(
@@ -32,7 +35,7 @@ async function emailToken(
     )
     .toBe(true);
   const mail = (await (
-    await request.get(`http://127.0.0.1:18025/api/v1/message/${id}`)
+    await request.get(`${browserFixtureEnvironment().mailpitOrigin}/api/v1/message/${id}`)
   ).json()) as { Text: string };
   const match = mail.Text.match(/#token=([\w-]{43})/);
   expect(Boolean(match), 'The local synthetic email must contain a usable one-time link').toBe(
@@ -66,12 +69,7 @@ test('real HTTPS signup -> Mailpit -> explicit verify -> sessions -> reset -> ol
   baseURL,
 }) => {
   test.setTimeout(90000);
-  const url = process.env.MIGRATOR_DATABASE_URL!;
-  if (
-    process.env.APP_MODE !== 'local' ||
-    !['127.0.0.1', 'localhost'].includes(new URL(url).hostname)
-  )
-    throw new Error('This fixture requires the isolated local demo database');
+  const url = browserFixtureEnvironment().databaseUrl;
   const owner = new Pool({ connectionString: url });
   const email = `browser-${randomUUID()}@example.test`,
     password = `Initial-Synthetic-${randomUUID()}`,
@@ -152,7 +150,7 @@ test('Caddy overwrites caller network identity before authenticated BFF rate lim
   playwright,
   baseURL,
 }) => {
-  const owner = new Pool({ connectionString: process.env.MIGRATOR_DATABASE_URL });
+  const owner = new Pool({ connectionString: browserFixtureEnvironment().databaseUrl });
   const ips = ['203.0.113.230', '203.0.113.231'];
   try {
     for (const ip of ips) {

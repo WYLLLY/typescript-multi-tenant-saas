@@ -11,15 +11,18 @@ import { InsightsModule } from '../apps/api/src/insights';
 
 // Metadata generation must never discover credentials or contact a database.
 // These values exist in this process only; no .env file is loaded or modified.
-process.env.AUTH_DATABASE_URL = 'postgresql://127.0.0.1:1/contracts';
-process.env.TENANT_DATABASE_URL = 'postgresql://127.0.0.1:1/contracts';
+process.env.AUTH_DATABASE_URL = 'postgresql://p9_auth:synthetic@127.0.0.1:55439/projet9_local';
+process.env.TENANT_DATABASE_URL = 'postgresql://p9_tenant:synthetic@127.0.0.1:55439/projet9_local';
 process.env.BFF_TOKEN = 'contract-generation-only-token-no-runtime-use';
 process.env.CURSOR_SECRET = 'contract-generation-only-cursor-key-no-runtime-use';
-process.env.PUBLIC_ORIGIN = 'https://contracts.example.test';
+process.env.PUBLIC_ORIGIN = 'https://localhost:3443';
+process.env.TOKEN_ENCRYPTION_KEY = '0123456789abcdef'.repeat(4);
 process.env.APP_MODE = 'ci';
 process.env.BILLING_MODE = 'simulation';
-process.env.WEBHOOK_DATABASE_URL = 'postgresql://127.0.0.1:1/contracts';
-process.env.SIMULATOR_DATABASE_URL = 'postgresql://127.0.0.1:1/contracts';
+process.env.WEBHOOK_DATABASE_URL =
+  'postgresql://p9_webhook:synthetic@127.0.0.1:55439/projet9_local';
+process.env.SIMULATOR_DATABASE_URL =
+  'postgresql://p9_simulator:synthetic@127.0.0.1:55439/projet9_local';
 process.env.SIMULATION_WEBHOOK_SECRET = 'contract-generation-only-webhook-secret-no-runtime-use';
 
 /** Match the shared runtime parser without duplicating any DTO field schema. */

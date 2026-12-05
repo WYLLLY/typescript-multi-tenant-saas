@@ -9,16 +9,11 @@ webhook signatures; no real subscription, invoice or payment is created.
 
 ## Current status
 
-Local implementation in progress. M0–M2 passed their local acceptance and
-independent reviews: tenant isolation, BFF, email verification, password recovery,
-opaque sessions and encrypted durable email delivery. M3 organization/team/
-invitation management passed its local acceptance and independent review.
-M4 projects, tasks, comments, scoped search and pagination passed local acceptance
-and independent review. M5 local simulated billing passed its local acceptance
-and independent review.
-M6 scoped dashboards, administrator audit and responsive accessibility passed
-local acceptance and independent review. Real-provider verification remains
-outside this increment.
+M0–M7 passed their local acceptance and independent read-only reviews: tenant
+isolation, identity/session recovery, organization/team invitations, work management,
+simulated billing, dashboards/audit and local release/recovery hardening.
+M7 is approved for the exact local simulation scope, with two bounded Caddy
+advisory exceptions. It does not establish real-provider or remote CI verification.
 See the evidence in
 [progress](docs/progress.md) and the [implementation reference](docs/technical-plan.md).
 
@@ -202,16 +197,68 @@ Seven local Codex skills live in `.agents/skills/`, with project rules in
 identity/RBAC, Stripe-test reliability, BFF/accessibility and verification.
 They grant no push, merge, deployment or external security-testing permission.
 
-Latest M6 local regression: **81 unit/contract, 150 PostgreSQL integration and
-81 Chromium browser cases PASS**, with an isolated API/worker/Next standalone
-production build, typecheck, lint, formatting, three generated contracts and
-redacted secret scans PASS. The 81 browser cases include 72 UI contract cases
-with selected mocked responses and 9 actual network/transport/identity/org/work/
-billing/insight cases. The 193 source/config/test hashes plus three public
-OpenAPI artifacts match the immutable candidate and compiled snapshot.
+Latest M7 local regression: **162 unit tests, 156 PostgreSQL tests, 81 native
+Chromium cases and 81 container Chromium cases PASS**. Each browser suite includes
+72 UI contract cases with selected mocked responses and9 actual network cases.
+The clean immutable-source installation, three generated contracts, TypeScript,
+lint, formatting, native production build and Linux ARM64 images passed.
+Four exact sessions and tenant/team/role behavior survived restart; authenticated
+backup/restore preserved schema, data and privileges in fresh targets.
 
-Evidence and independent review are in [progress](docs/progress.md) and
-[M6 review](docs/reviews/m6-review.md). Billing remains **SIMULATION-ONLY**:
-Stripe external services were not contacted or verified. These results do not
-establish remote CI, a fresh dependency installation, WCAG certification or
-deployment readiness. No M7 work or publication is included.
+The seven-image scan is **PASS_WITH_ACCEPTED_EXCEPTIONS**: six images have no
+detected High/Critical findings; two Caddy High findings remain visible under an
+independently reviewed binary/configuration/topology binding expiring
+2027-01-03T00:00:00Z. Trivy source secrets:0. Supplemental Gitleaks exited1 with
+three deterministic offline fixture alerts independently confirmed as false
+positives; no ignore rule was added. These results are not a clean-scan or
+universal vulnerability guarantee.
+
+Evidence and the immutable runtime candidate are recorded in
+[progress](docs/progress.md) and [M7 review](docs/reviews/m7-review.md). Billing stays
+**SIMULATION-ONLY**. Linux AMD64 execution, remote GitHub Actions, external Stripe,
+publication and deployment were not run. Existing development/unrelated containers
+were preserved; the release image gate applies to the separate M7 profile.
+
+## M7 local release profile
+
+The separate `projet9-m7` profile builds fresh Linux images from the frozen
+lockfile, serves HTTPS on3447 and preserves the existing development profile.
+Web, API and worker have separate runtime inputs, nonroot/read-only filesystems,
+capability restrictions and local-only networking. Provisioning/migration runs
+explicitly in a separate one-shot image. No image is pushed by these tools.
+
+```sh
+pnpm containers:setup
+pnpm containers:build
+pnpm containers:up
+pnpm containers:verify
+pnpm containers:test
+pnpm containers:scan
+# Seed only once in the new synthetic local database:
+node scripts/with-production-env.mjs demo:seed
+node scripts/with-production-env.mjs acceptance:restart
+# Fresh historical upgrade + authenticated restore into newly minted targets:
+node scripts/with-production-env.mjs db:restore-drill
+# Immutable local commit only; fresh dependencies, no copied node_modules/.env:
+pnpm containers:clean-checkout <40-character-local-commit-SHA>
+pnpm containers:down
+```
+
+The native isolated build remains a separate check: `pnpm build:isolated` copies
+locked local dependencies into its own output tree. The Linux image build and
+clean-checkout gate perform fresh installs; their evidence must not be conflated.
+The restart acceptance uses actual Chromium HTTPS sessions and checks the same
+principal/session IDs, a persisted write/comments, intermodule reads and tenant/
+team/role boundaries before and after restarting only this profile's services.
+It never resets authentication rate limits. Repeating browser and restart runs
+within the same15-minute network window can correctly encounter429; wait for its
+natural expiry rather than weakening limits.
+
+See the [local demo](docs/runbooks/local-demo.md),
+[operations runbook](docs/runbooks/operations.md),
+[backup/restore runbook](docs/runbooks/backup-restore.md) and
+[M7 acceptance contract](docs/m7-contract.md). Credentials, backups, logs, SBOMs
+and scan/build receipts stay ignored in `.local/`, with sensitive artifacts0600.
+Do not share them without redaction. Source and image checks fail closed on
+missing/stale inventories or unresolved High/Critical findings. Any remaining
+mandatory failure means M7 is incomplete, even when application tests pass.

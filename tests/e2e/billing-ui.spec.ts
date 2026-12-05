@@ -81,6 +81,7 @@ test('authenticated billing entry renders the simulation-only heading', async ({
 test('checkout waits for durable operation and confirmed projection instead of activating on a browser return', async ({
   page,
   context,
+  baseURL,
 }) => {
   await identity(context);
   let state = free as typeof free | typeof pro;
@@ -137,7 +138,7 @@ test('checkout waits for durable operation and confirmed projection instead of a
   await expect(
     page.getByRole('heading', { name: 'Pro plan · simulated', exact: true }),
   ).toBeVisible();
-  expect(new URL(page.url()).origin).toBe('https://localhost:3443');
+  expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
 });
 
 test('an unknown checkout stays reserved across reload without creating another intent', async ({
