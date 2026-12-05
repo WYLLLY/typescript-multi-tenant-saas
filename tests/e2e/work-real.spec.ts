@@ -1,3 +1,4 @@
+import { browserFixtureEnvironment } from './local-environment';
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { hash } from 'argon2';
@@ -43,12 +44,7 @@ test('real HTTPS work: CRUD, literal text, scoped search, pagination, conflict, 
   baseURL,
 }) => {
   test.setTimeout(120000);
-  const url = process.env.MIGRATOR_DATABASE_URL!;
-  if (
-    process.env.APP_MODE !== 'local' ||
-    !['127.0.0.1', 'localhost'].includes(new URL(url).hostname)
-  )
-    throw new Error('Requires the isolated local database');
+  const url = browserFixtureEnvironment().databaseUrl;
   const db = new Pool({ connectionString: url });
   const password = `Synthetic-Work-${randomUUID()}`,
     passwordHash = await hash(password);

@@ -1,7 +1,7 @@
 # Local implementation progress and evidence
 
-Current delivery authorization: M6 ONLY; no push, merge, deployment or M7.
-Current branch: `codex/m6-dashboards-audit`; initial `feature/project-setup` and
+Current delivery authorization: M7 ONLY, local release gate; no push, PR, merge, publication or deployment.
+Current branch: `codex/m7-local-release-hardening`; initial `feature/project-setup` and
 commit `074a05a` preserved. Historical milestone authorizations remain below.
 All examples and test identities are synthetic. Status is evidence-based.
 
@@ -14,7 +14,7 @@ All examples and test identities are synthetic. Status is evidence-based.
 | M4        | PASS — local       | Independent APPROVE;59unit/contract,102PG,42Chromium PASS on isolated production snapshot; source hashes match; no M5 or remote action                     |
 | M5        | PASS — simulation  | Independent exact-SHA APPROVE;72unit/137PG/59Chromium, isolated build/hash/secret checks PASS; real provider NOT RUN                                       |
 | M6        | PASS — local       | Independent exact-SHA APPROVE;81unit/150PG/81Chromium, isolated build/hash/secrets PASS; no external provider or M7                                        |
-| M7        | NOT STARTED        | Final completion requires all mandatory gates                                                                                                              |
+| M7        | IN PROGRESS        | Final completion requires all mandatory gates                                                                                                              |
 
 ## Baseline — 2026-12-03
 
@@ -607,3 +607,46 @@ tests/integration/work.test.ts --maxWorkers=1` =>1 FAIL, actual seeded PG
   in ignored .local/m6-commit-proof.json. Implementation/config/contracts/tests
   remain byte-identical to the approved tested candidate. Stop at local M6;
   no push, PR, merge, deployment, external provider or M7.
+
+## M7 — preserved local implementation and acceptance gates
+
+- Exact base `1c9b023717f17e362b197fc1a3c22dd5ad5d5aa4`; its tree equals approved
+  M6 `b4851c321360eb0034e113b1facdaf17dd40f314`. Existing branches and changes
+  preserved. See [M7 acceptance contract](m7-contract.md); all mandatory gates
+  remain required. No M7 completion or immutable-candidate approval yet.
+- Behavioral runtime RED before configuration/instrumentation: insecure HTTP public
+  origin accepted and private requests emitted no safe operational records;
+  two failures. Initial focused GREEN: two tests PASS.
+- Telemetry follow-up RED: a throwing log sink escaped the business boundary.
+  The initial missing flush method was a test/API setup issue, not behavioral RED.
+  GREEN guards log/export failures, uses actual manual OpenTelemetry spans and
+  allowlists fields. No ambient OTEL_* configuration or external exporter.
+- Independent runtime review found unknown endpoint ports, obvious weak key
+  patterns, predictable worker heartbeat temp paths and an unbounded BFF
+  configuration exception. Actual runtime-profile RED: four failures/12 passes;
+  BFF adapter RED: one RUNTIME_CONFIG_INVALID exception. Corrections pin known
+  local profile ports, reject short/repetitive key patterns (not an entropy
+  measurement), use private profile-specific heartbeat directories and exclusive
+  random temporary files, and return a bounded private no-store503.
+- API/worker reject invalid configuration before serving. Next may serve public
+  static HTML; invalid BFF configuration refuses all private forwarding. This
+  narrower distinction is deliberate and accepted by the independent reviewer;
+  builds require no runtime secrets and Next has no database/domain authority.
+- Backup author behavioral RED: missing local guard; later policy fingerprint
+  failed to detect a changed disposable-DB policy. GREEN expands policies,
+  column ACLs and helper full definitions; records stable fixtures before and
+  after historical migration upgrade. Latest focused six unit/five actual-PG
+  cases PASS and actual CLI restore drill exit0. All11 migrations/checksums,
+  idempotent deploy, pre/post upgrade data, restored schema/data, real A/B/no-context
+  RLS and readiness verified. Example measurement:108397bytes,145ms dump,
+  216ms restore,262ms verify,3374ms total. These are local measurements, no SLA.
+- Baseline fresh Linux install/build succeeded but correctly reports INPUTS_CHANGED
+  during concurrent authorship; final immutable provenance remains required.
+- First fresh advisory database scan: FAIL on High/Critical findings in application,
+  migration and dependency images. No blanket exception or ignore added. Effect
+  tooling dependency3.20.0 requires3.22.1; vendor advisory GHSA-7589-6fvf-x4pw
+  verified. OS/dependency-image remediation is ongoing. Source secret scan was
+  clean; this does not turn the vulnerability gate into PASS.
+- Full regression/build/native and container browser, restart persistence,
+  clean-checkout installation, final scans and exact-SHA review: NOT RUN on the
+  final candidate. Remote CI and external Stripe: NOT RUN, outside local scope.

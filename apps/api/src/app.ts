@@ -1,5 +1,12 @@
 import 'reflect-metadata';
-import { Controller, Get, Module, Inject, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Module,
+  Inject,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
@@ -10,6 +17,20 @@ import { OrganizationsModule } from './organizations';
 import { WorkModule } from './work';
 import { BillingModule } from './billing';
 import { InsightsModule } from './insights';
+import { apiRuntime } from '../../../packages/runtime/src/config';
+import { createOperations, type Operations } from '../../../packages/runtime/src/operations';
+import type { DestinationStream } from 'pino';
+
+@Injectable()
+class ApiOperations {
+  private value?: Operations;
+  initialize(sink?: DestinationStream) {
+    return (this.value = createOperations('api', sink));
+  }
+  async onModuleDestroy() {
+    await this.value?.close();
+  }
+}
 
 @Controller('api/v1/health')
 class HealthController {
@@ -33,6 +54,7 @@ class HealthController {
   imports: [IdentityModule, OrganizationsModule, WorkModule, BillingModule, InsightsModule],
   controllers: [HealthController],
   providers: [
+    ApiOperations,
     {
       provide: TenantDatabase,
       useFactory: () => new TenantDatabase(process.env.TENANT_DATABASE_URL!),
@@ -41,7 +63,8 @@ class HealthController {
 })
 class AppModule {}
 
-export async function createApi() {
+export async function createApi(options: { operationSink?: DestinationStream } = {}) {
+  apiRuntime();
   if (
     !process.env.BFF_TOKEN ||
     process.env.BFF_TOKEN.length < 32 ||
@@ -54,10 +77,13 @@ export async function createApi() {
     rawBody: true,
   });
   const express = app.getHttpAdapter().getInstance();
+  const operations = app.get(ApiOperations).initialize(options.operationSink);
   express.set('trust proxy', false);
   express.disable('x-powered-by');
   app.use((req: Request, res: Response, next: NextFunction) => {
     const requestId = randomUUID();
+    const finishOperation = operations.begin('http.request', { requestId, method: req.method });
+    res.once('finish', () => finishOperation({ status: res.statusCode }));
     res.setHeader('X-Request-ID', requestId);
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Vary', 'Cookie');

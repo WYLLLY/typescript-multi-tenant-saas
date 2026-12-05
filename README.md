@@ -18,7 +18,8 @@ and independent review. M5 local simulated billing passed its local acceptance
 and independent review.
 M6 scoped dashboards, administrator audit and responsive accessibility passed
 local acceptance and independent review. Real-provider verification remains
-outside this increment.
+outside this increment. M7 local release hardening is in progress; its mandatory
+scan and final immutable-candidate gates must pass before completion.
 See the evidence in
 [progress](docs/progress.md) and the [implementation reference](docs/technical-plan.md).
 
@@ -214,4 +215,50 @@ Evidence and independent review are in [progress](docs/progress.md) and
 [M6 review](docs/reviews/m6-review.md). Billing remains **SIMULATION-ONLY**:
 Stripe external services were not contacted or verified. These results do not
 establish remote CI, a fresh dependency installation, WCAG certification or
-deployment readiness. No M7 work or publication is included.
+deployment readiness. M7 adds local hardening, image/CI tools, authenticated backup/restore and a
+reproducible A/B demo. Final M7 status and remaining gates are recorded separately
+in progress; historical M6 results do not certify M7 or publication.
+
+## M7 local release profile
+
+The separate `projet9-m7` profile builds fresh Linux images from the frozen
+lockfile, serves HTTPS on3447 and preserves the existing development profile.
+Web, API and worker have separate runtime inputs, nonroot/read-only filesystems,
+capability restrictions and local-only networking. Provisioning/migration runs
+explicitly in a separate one-shot image. No image is pushed by these tools.
+
+```sh
+pnpm containers:setup
+pnpm containers:build
+pnpm containers:up
+pnpm containers:verify
+pnpm containers:test
+pnpm containers:scan
+# Seed only once in the new synthetic local database:
+node scripts/with-production-env.mjs demo:seed
+node scripts/with-production-env.mjs acceptance:restart
+# Fresh historical upgrade + authenticated restore into newly minted targets:
+node scripts/with-production-env.mjs db:restore-drill
+# Immutable local commit only; fresh dependencies, no copied node_modules/.env:
+pnpm containers:clean-checkout <40-character-local-commit-SHA>
+pnpm containers:down
+```
+
+The native isolated build remains a separate check: `pnpm build:isolated` copies
+locked local dependencies into its own output tree. The Linux image build and
+clean-checkout gate perform fresh installs; their evidence must not be conflated.
+The restart acceptance uses actual Chromium HTTPS sessions and checks the same
+principal/session IDs, a persisted write/comments, intermodule reads and tenant/
+team/role boundaries before and after restarting only this profile's services.
+It never resets authentication rate limits. Repeating browser and restart runs
+within the same15-minute network window can correctly encounter429; wait for its
+natural expiry rather than weakening limits.
+
+See the [local demo](docs/runbooks/local-demo.md),
+[operations runbook](docs/runbooks/operations.md),
+[backup/restore runbook](docs/runbooks/backup-restore.md) and
+[M7 acceptance contract](docs/m7-contract.md). Credentials, backups, logs, SBOMs
+and scan/build receipts stay ignored in `.local/`, with sensitive artifacts0600.
+Do not share them without redaction. Source and image checks fail closed on
+missing/stale inventories or unresolved High/Critical findings. Any remaining
+mandatory failure means M7 is incomplete, even when application tests pass.

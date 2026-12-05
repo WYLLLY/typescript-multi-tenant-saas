@@ -1,4 +1,4 @@
-name: Local-foundation-verification
+name: Local-release-verification
 on:
   pull_request:
   push:
@@ -6,9 +6,14 @@ on:
 permissions:
   contents: read
 jobs:
-  foundation:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+  local-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CI: 'true'
+      APP_MODE: ci
+      NEXT_TELEMETRY_DISABLED: '1'
+      OPERATIONS_DOCKER_CONTEXT: default
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -16,15 +21,29 @@ jobs:
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: '24'
+          node-version: '24.23.0'
           cache: pnpm
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies
       - run: pnpm setup:local
       - run: docker compose up -d --wait db mail
-      - run: pnpm db:provision && pnpm db:migrate && pnpm db:generate
+      - run: APP_MODE=local pnpm db:provision && pnpm db:migrate && pnpm db:generate
       - run: pnpm contracts:check
       - run: pnpm typecheck && pnpm lint && pnpm format:check
       - run: pnpm test:unit && pnpm test:integration
-      - run: pnpm build
+      - run: APP_MODE=ci pnpm db:restore-drill
+      - run: pnpm build:isolated
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm containers:setup && pnpm containers:build
+      - run: node scripts/container-log-probe.mjs
+      - run: pnpm containers:up
+      - run: pnpm containers:verify
+      - run: pnpm containers:test
+      - run: node scripts/with-production-env.mjs demo:seed
+      - run: node scripts/with-production-env.mjs acceptance:restart
+      - run: node scripts/with-production-env.mjs db:restore-drill
+      - name: Source secrets, lockfile SCA, image SBOM and vulnerability gates
+        run: pnpm containers:scan
       - if: always()
-        run: docker compose down
+        run: |
+          if [ -f .local/m7/compose.env ]; then pnpm containers:down; fi
+          docker compose down

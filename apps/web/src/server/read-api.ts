@@ -15,6 +15,8 @@ export async function readApi(
     throw new Error('CSRF bootstrap requires a browser API request');
   }
   const config = bffEnvironment();
+  if (!config.publicOrigin)
+    return proxyRequest(new Request('https://localhost/api/v1/me'), path, config);
   const incoming = await headers();
   const outgoing = new Headers();
   for (const name of ['cookie', 'x-trusted-client-ip', 'x-request-id']) {

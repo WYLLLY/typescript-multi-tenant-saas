@@ -1,3 +1,4 @@
+import { browserFixtureEnvironment } from './local-environment';
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { hash } from 'argon2';
@@ -35,12 +36,7 @@ test('real HTTPS simulated billing: owner reauth, queued checkout, Pro, portal g
   baseURL,
 }) => {
   test.setTimeout(120000);
-  const url = process.env.MIGRATOR_DATABASE_URL!;
-  if (
-    process.env.APP_MODE !== 'local' ||
-    !['127.0.0.1', 'localhost'].includes(new URL(url).hostname)
-  )
-    throw new Error('Requires the isolated synthetic local database');
+  const url = browserFixtureEnvironment().databaseUrl;
   const db = new Pool({ connectionString: url });
   const password = `Synthetic-Billing-${randomUUID()}`,
     passwordHash = await hash(password);

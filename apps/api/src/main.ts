@@ -1,9 +1,11 @@
 import { createApi } from './app';
+import { apiRuntime } from '../../../packages/runtime/src/config';
 
 createApi()
   .then(async (app) => {
-    await app.listen(Number(process.env.PORT ?? 4100), '127.0.0.1');
-    console.log('Private local Nest API ready on loopback; browser access requires BFF.');
+    const { host, port } = apiRuntime();
+    await app.listen(port, host);
+    console.log('Private Nest API ready; browser access requires BFF.');
   })
   .catch(() => {
     console.error(

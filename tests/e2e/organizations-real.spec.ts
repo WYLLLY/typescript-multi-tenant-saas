@@ -1,3 +1,4 @@
+import { browserFixtureEnvironment } from './local-environment';
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { hash } from 'argon2';
@@ -48,7 +49,7 @@ async function invitationToken(request: APIRequestContext, email: string) {
     .poll(
       async () => {
         const data = (await (
-          await request.get('http://127.0.0.1:18025/api/v1/messages')
+          await request.get(`${browserFixtureEnvironment().mailpitOrigin}/api/v1/messages`)
         ).json()) as { messages: { ID: string; Subject: string; To: { Address: string }[] }[] };
         messageId =
           data.messages.find(
@@ -64,7 +65,7 @@ async function invitationToken(request: APIRequestContext, email: string) {
     )
     .toBe(true);
   const message = (await (
-    await request.get(`http://127.0.0.1:18025/api/v1/message/${messageId}`)
+    await request.get(`${browserFixtureEnvironment().mailpitOrigin}/api/v1/message/${messageId}`)
   ).json()) as { Text: string };
   const match = message.Text.match(/#token=([\w-]{43})/);
   expect(Boolean(match), 'The local invitation must contain a usable one-time fragment').toBe(true);
@@ -79,12 +80,7 @@ test('real HTTPS workspaces: four roles, invitation delivery, isolation, quotas 
   baseURL,
 }) => {
   test.setTimeout(120000);
-  const url = process.env.MIGRATOR_DATABASE_URL!;
-  if (
-    process.env.APP_MODE !== 'local' ||
-    !['127.0.0.1', 'localhost'].includes(new URL(url).hostname)
-  )
-    throw new Error('Requires the isolated local demo database');
+  const url = browserFixtureEnvironment().databaseUrl;
   const database = new Pool({ connectionString: url });
   const password = `Synthetic-Browser-${randomUUID()}`;
   const passwordHash = await hash(password);
