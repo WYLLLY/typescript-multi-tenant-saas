@@ -736,3 +736,46 @@ and the operations runbook; these paths are excluded from the Docker build conte
 All runtime, tests, contracts, dependency locks and build/security configuration
 blobs remain identical to C. Final proof records both SHAs and the exact allowed
 document diff rather than pretending all documentation bytes stayed unchanged.
+
+## M7 PR6 follow-up — portable public edge-probe fixtures
+
+- Base: approved local candidate `07d2e4116134ca4d22d459143cd60cf5e94cfca6`;
+  existing checkout/branch/work preserved. Coordinator reports remote CI
+  `47483445987` failed while adapting the synthetic baseline Caddyfile. This
+  follow-up does not claim that remote run passed or that CI was rerun here.
+- Root cause: a synthetic file created0600 by the Linux runner owner can be
+  unreadable through a file bind mount by Caddy UID1000. macOS bind mapping did
+  not reproduce the Linux producer1001/reader1000 permission boundary.
+- Behavioral RED: real-file unit check expected0644 but observed0600. A separate
+  actual Linux tmpfs test with producer1001, reader1000 and umask077 observed
+  `fixturesReadable:false, reason:EACCES`; it failed the required readability
+  assertion. A generic container setup error was not counted as that RED.
+- GREEN: helper creates unique private0700 directories, copies only public
+  synthetic baseline/fixed configurations, then explicitly chmods those files
+  to0644 independent of umask. Individual read-only file mounts expose the inode
+  without exposing the private host parent. Host secret/env files stay0600;
+  `.local/m7` stays0700. No credential, provider or private application data is
+  copied into these fixtures. Cleanup removes only the newly owned directory.
+- Focused4tests PASS: three real-filesystem unit cases plus one actual Linux UID
+  case. The latter uses same-inode hard links to model file-mount access without
+  traversing the private parent; all test data remains in an isolated tmpfs,
+  with no network or private host mount. Its structured output is separate from
+  cold Docker image-pull diagnostics. No exploit or external target was used.
+- Actual full local canary PASS: unsuppressed control returns502 and logs its
+  synthetic canary; fixed configuration returns502 with no canary in either
+  stdout or stderr. Adaptation is explicit UID1000, read-only, cap-drop ALL,
+  no-new-privileges and no network. Adaptation failures expose only constant
+  baseline/fixed stage codes, never container stderr or configuration contents.
+- Regression:165unit PASS;157integration PASS (the prior156actual-PG cases plus
+  the new Linux permission case). Typecheck, lint, formatting and three generated
+  contracts PASS. Focused changes touch only host-side fixture tooling/tests and
+  this evidence; application source, roles/RLS, sessions/RBAC, migrations,
+  credentials, runtime Caddy configuration, dependency locks and Docker build
+  context remain unchanged. Full browser/build/image-scan gates were not rerun
+  for this host-only correction; their prior immutable M7 evidence stays scoped
+  to its original candidate, rather than being represented as a new replay.
+- Final exact-SHA independent read-only verdict, source/log fingerprints and
+  relevant command results are recorded in ignored
+  `.local/m7/fixture-portability-proof.json` and the coordinator handoff. No push,
+  PR update, merge or deployment is performed here. The coordinator must rerun
+  remote CI before exercising the publication gate.

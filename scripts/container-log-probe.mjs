@@ -3,13 +3,11 @@ import { get } from 'node:https';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { docker, local, root } from './container-common.mjs';
+import { createLogProbeFixtures } from './container-log-fixtures.mjs';
 
 await mkdir(local, { recursive: true, mode: 0o700 });
 const config = await readFile(join(root, 'infra/Caddyfile.production'), 'utf8');
-const baseline = config.replace(/\s*log\s*\{\s*output discard\s*\}/, '');
-if (baseline === config) throw new Error('EDGE_PRIVATE_LOG_POLICY_MISSING');
-const baselinePath = join(local, 'Caddyfile.log-baseline');
-await writeFile(baselinePath, baseline, { mode: 0o600 });
+const fixtures = await createLogProbeFixtures(config, local);
 const network = `projet9-m7-log-network-${randomUUID()}`;
 let networkCreated = false;
 async function probe(path, expectLeak) {
@@ -17,26 +15,40 @@ async function probe(path, expectLeak) {
   const name = `projet9-m7-log-probe-${randomUUID()}`;
   let created = false;
   try {
-    const adapted = JSON.parse(
-      docker(
-        [
-          'run',
-          '--rm',
-          '--network',
-          'none',
-          '--mount',
-          `type=bind,src=${path},dst=/etc/caddy/Caddyfile,readonly`,
-          'projet9-m7-caddy:local',
-          'caddy',
-          'adapt',
-          '--config',
-          '/etc/caddy/Caddyfile',
-          '--adapter',
-          'caddyfile',
-        ],
-        { capture: true },
-      ),
-    );
+    let adapted;
+    try {
+      adapted = JSON.parse(
+        docker(
+          [
+            'run',
+            '--rm',
+            '--network',
+            'none',
+            '--user',
+            '1000:1000',
+            '--read-only',
+            '--cap-drop',
+            'ALL',
+            '--security-opt',
+            'no-new-privileges',
+            '--mount',
+            `type=bind,src=${path},dst=/etc/caddy/Caddyfile,readonly`,
+            'projet9-m7-caddy:local',
+            'caddy',
+            'adapt',
+            '--config',
+            '/etc/caddy/Caddyfile',
+            '--adapter',
+            'caddyfile',
+          ],
+          { capture: true },
+        ),
+      );
+    } catch {
+      throw new Error(
+        expectLeak ? 'EDGE_LOG_BASELINE_ADAPT_FAILED' : 'EDGE_LOG_FIXED_ADAPT_FAILED',
+      );
+    }
     if (!expectLeak && adapted.logging?.logs?.default?.writer?.output !== 'discard')
       throw new Error('EDGE_PRIVATE_LOG_POLICY_MISSING');
     docker(
@@ -123,8 +135,8 @@ try {
     capture: true,
   });
   networkCreated = true;
-  const negativeControl = await probe(baselinePath, true);
-  const fixed = await probe(join(root, 'infra/Caddyfile.production'), false);
+  const negativeControl = await probe(fixtures.baselinePath, true);
+  const fixed = await probe(fixtures.fixedPath, false);
   await writeFile(
     join(local, 'edge-log-privacy.json'),
     JSON.stringify(
@@ -146,5 +158,9 @@ try {
     'Edge privacy: actual baseline leak observed; fixed 502 canary absent from both stdout and stderr.',
   );
 } finally {
-  if (networkCreated) docker(['network', 'rm', network], { capture: true });
+  try {
+    if (networkCreated) docker(['network', 'rm', network], { capture: true });
+  } finally {
+    await fixtures.cleanup();
+  }
 }
