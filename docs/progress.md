@@ -799,3 +799,10 @@ and SBOM scan. The GitHub-hosted runner reclaims unused builder cache after
 the runtime tests, before scanning. All original scan inputs, integrity checks
 and policies still apply. The corrected SHA still requires a full green CI
 run before merge.
+
+The next CI run, 47490599525, exhausted disk earlier in runtime verification.
+That separate stage also retained every exported image. Runtime verification
+now uses the same tested single-archive lifetime and exports the already
+verified image ID. It still inspects every regular file in every layer. The
+runner-only cache reclaim now happens just after the build, before either of
+the two export-heavy gates. No scan or validation is skipped.

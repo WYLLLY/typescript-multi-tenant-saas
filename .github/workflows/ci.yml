@@ -34,6 +34,12 @@ jobs:
       - run: pnpm build:isolated
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm containers:setup && pnpm containers:build
+      - name: Reclaim unused build cache on the GitHub-hosted runner
+        if: runner.environment == 'github-hosted'
+        run: |
+          df -h .
+          docker --context default builder prune --all --force
+          df -h .
       - run: node scripts/container-postgres-probe.mjs
       - run: node scripts/container-log-probe.mjs
       - run: pnpm containers:up
@@ -42,12 +48,6 @@ jobs:
       - run: node scripts/with-production-env.mjs demo:seed
       - run: node scripts/with-production-env.mjs acceptance:restart
       - run: node scripts/with-production-env.mjs db:restore-drill
-      - name: Reclaim unused build cache on the GitHub-hosted runner
-        if: runner.environment == 'github-hosted'
-        run: |
-          df -h .
-          docker --context default builder prune --all --force
-          df -h .
       - name: Source secrets, lockfile SCA, image SBOM and vulnerability gates
         run: pnpm containers:scan
       - if: always()

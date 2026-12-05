@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { get } from 'node:https';
 import { compose, docker, local, targets } from './container-common.mjs';
+import { withImageArchive } from './container-scan-archive.mjs';
 
 await mkdir(local, { recursive: true, mode: 0o700 });
 const receipt = JSON.parse(await readFile(join(local, 'image-build-receipt.json'), 'utf8'));
@@ -126,10 +127,11 @@ assert(receipt.state === 'PASS', 'COMPLETE_IMAGE_BUILD_RECEIPT');
 for (const image of receipt.images) {
   const [current] = JSON.parse(docker(['image', 'inspect', image.tag], { capture: true }));
   assert(current.Id === image.id, `${image.target}_MATCHES_BUILD_RECEIPT`);
-  const archive = join(local, `verify-${image.target}.tar`);
-  docker(['image', 'save', '--output', archive, image.tag]);
   const code = `import tarfile,json,sys,re\nwith tarfile.open(sys.argv[1]) as outer:\n manifests=json.load(outer.extractfile('manifest.json'))\n for manifest in manifests:\n  for layer in manifest['Layers']:\n   with tarfile.open(fileobj=outer.extractfile(layer),mode='r|*') as inner:\n    for item in inner:\n     if not item.isfile(): continue\n     path=item.name\n     if re.search(r'(^|/)(\\.env(\\.[^/]*)?|\\.git|\\.local)(/|$)',path): raise SystemExit('IMAGE_LAYER_PRIVATE_INPUT')\n     if sys.argv[2]=='context-audit' and re.search(r'(^|/)(node_modules|dist|\\.next)(/|$)',path): raise SystemExit('IMAGE_CONTEXT_HOST_OUTPUT')\n`;
-  execFileSync('python3', ['-c', code, archive, image.target], { stdio: 'pipe' });
+  await withImageArchive(local, async (archive) => {
+    docker(['image', 'save', '--output', archive, current.Id]);
+    execFileSync('python3', ['-c', code, archive, image.target], { stdio: 'pipe' });
+  });
   checks.push(`${image.target}_ALL_LAYERS_CONTEXT_CLEAN`);
 }
 await writeFile(
