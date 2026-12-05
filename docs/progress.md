@@ -14,7 +14,7 @@ All examples and test identities are synthetic. Status is evidence-based.
 | M4        | PASS — local       | Independent APPROVE;59unit/contract,102PG,42Chromium PASS on isolated production snapshot; source hashes match; no M5 or remote action                     |
 | M5        | PASS — simulation  | Independent exact-SHA APPROVE;72unit/137PG/59Chromium, isolated build/hash/secret checks PASS; real provider NOT RUN                                       |
 | M6        | PASS — local       | Independent exact-SHA APPROVE;81unit/150PG/81Chromium, isolated build/hash/secrets PASS; no external provider or M7                                        |
-| M7        | IN PROGRESS        | Final completion requires all mandatory gates                                                                                                              |
+| M7        | PASS — local       | Exact-C APPROVE;162unit/156PG/81native+81container; restart/restore/images PASS;2 scoped Caddy exceptions; remote/provider NOT RUN                         |
 
 ## Baseline — 2026-12-03
 
@@ -650,3 +650,89 @@ tests/integration/work.test.ts --maxWorkers=1` =>1 FAIL, actual seeded PG
 - Full regression/build/native and container browser, restart persistence,
   clean-checkout installation, final scans and exact-SHA review: NOT RUN on the
   final candidate. Remote CI and external Stripe: NOT RUN, outside local scope.
+
+## M7 — final local candidate validation
+
+Runtime candidate: `2eea48b613144d3e6cb63075eec691faefc45139` on
+`codex/m7-local-release-hardening`, based on exact M6 main
+`1c9b023717f17e362b197fc1a3c22dd5ad5d5aa4`. No push, pull request, merge,
+publication or deployment occurred. All application fixtures are synthetic and
+billing is SIMULATION-ONLY. The final evidence follow-up changes documentation
+only and requires its own independent exact-SHA confirmation.
+
+| Gate                           | Result                        | Exact scope                                                                                                                                                          |
+| ------------------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clean immutable-source install | PASS                          | Git archive of C; new isolated package store and node_modules; frozen strict-peer install; no copied host dependencies or .env                                       |
+| Isolated production build      | PASS                          | Clean C API/worker/Next standalone outputs in the archive directory; native Node24.22.3                                                                              |
+| Unit                           | PASS                          | 162 cases in21files, executed by the clean archive gate                                                                                                              |
+| PostgreSQL                     | PASS                          | 156 cases in14files from the same clean archive; actual local PG18; no competing worker on that database                                                             |
+| Native HTTPS Chromium          | PASS                          | 81 cases on clean C compiled runtimes behind the local edge                                                                                                          |
+| Container HTTPS Chromium       | PASS                          | 81 cases on final Linux ARM64 images and the separate M7 database/Mailpit                                                                                            |
+| Browser case scope             | Explicit                      | Each81 includes72 selected-response UI mocks and9 actual network/transport/identity/org/work/billing/insight cases                                                   |
+| Contracts/static checks        | PASS                          | Three generated contracts; TypeScript, lint and formatting in clean C                                                                                                |
+| Linux image build              | PASS                          | Fresh locked Linux dependency acquisition/build ancestry; pinned Node24.23.0; final cached replay stable;8 application/dependency/context targets                    |
+| Runtime/layer verification     | PASS                          | 64 checks including actual live-image binding for all6services, loopback publication, role-env separation, nonroot/read-only apps and all-layer private-input checks |
+| Old running image control      | PASS                          | Verifier refused old running image with web_RUNNING_IMAGE_MATCHES_BUILD; after explicit refresh all64checks passed                                                   |
+| Fresh PostgreSQL helper proof  | PASS                          | Unique new volume/network; absent gosu; both entry scripts use pinned su-exec; final TCP readiness; PID1 UID70; migrations and real RLS/constraints/readiness        |
+| Seven image scans and SBOMs    | PASS_WITH_ACCEPTED_EXCEPTIONS | Six images0 High/Critical; Caddy2 retained scoped High alerts;0 unaccepted High/Critical                                                                             |
+| Dependency/source-secret scan  | PASS                          | Locked Effect3.22.1; required package inventories; Trivy source secrets0                                                                                             |
+| Supplemental Gitleaks8.30.1    | RAW EXIT1, TRIAGED            | Three generic-key signals independently confirmed as deterministic offline metadata/test fixtures;0 true secrets; no ignore rule                                     |
+| Restart acceptance             | PASS                          | Same4principal/publicSessionID pairs; persisted description/comment; intermodule reads; A/B, team and role denials, before/after restarting all6 M7 services         |
+| Upgrade/backup/restore         | PASS                          | Prefix4→all11migrations, checksums/idempotency and pre/post fixtures; authenticated encrypted dump; fresh restore data/schema/ACL/RLS/helper/readiness equality      |
+| Restore measurement            | Measured only                 | Sequential run:108407bytes;149.35ms dump,207.69ms restore,252.59ms verification,3094.89ms total; no SLA                                                              |
+| Source/image binding           | PASS                          | All263Git paths/SHA256 match root source, clean archive and image-build inputs; scanned IDs and restart IDs match the build receipt                                  |
+| Remote/other platforms         | NOT RUN                       | GitHub Actions execution, Linux AMD64 execution, external Stripe, publication and deployment                                                                         |
+
+Evidence is ignored in `.local/m7/`: `candidate-C-proof.json`,
+`clean-checkout-receipt.json`, `image-build-receipt.json`,
+`container-verification.json`, `postgres-privilege-drop.json`,
+`restart-acceptance.json`, `restart-images.json`, `scans/receipt.json`, seven
+JSON/CycloneDX report pairs and named final logs. Proof records source hashes,
+image IDs, log hashes and the exact candidate. Do not share raw local artifacts
+without checking for sensitive fixtures. Native/M7 app processes were stopped
+after verification; database volumes and unrelated services remain preserved.
+
+### Intermediate failures and their disposition
+
+- The first scan genuinely failed on dependency/OS findings. Effect was patched
+  via a narrow locked override; actual vendor OS packages were patched. No
+  blanket ignore or lowered severity threshold was introduced.
+- The unused PostgreSQL gosu binary carried25High/1Critical Go findings. Its
+  symlink replacement still left scanner inventory at the historic path. The
+  final recipe removes that path and edits both pinned entry scripts to use
+  su-exec directly; fresh initialization/RLS and the actual final scan pass.
+- First container replay:79pass/2fail because tests hardcoded native origin3443.
+  They now assert the exact Playwright profile origin, retaining both security
+  and body-limit assertions. Focused2pass and complete final81pass.
+- Old privacy evidence omitted Docker stderr and was discarded. Corrected probe
+  observes a unique benign local502 canary in the unsuppressed control and none
+  with the fixed discard policy, capturing stdout+stderr. No exploit was run.
+- Interrupted background verification and Docker VM exhaustion were setup
+  failures, not RED or PASS. Only old M7 images identified by owned build logs
+  were removed without force/parent pruning, excluding tagged/live/current and
+  unrelated images. No database or unrelated container/volume was deleted.
+- A clean-archive test invocation inherited a different pnpm configuration and
+  aborted its automatic reinstall before tests. The successful replay matches
+  the install's isolated configuration and disables automatic reinstall.
+- Restart and a first restore drill overlapped once; both exited0, but that
+  timing was not used. Restore was rerun sequentially after restart for the final
+  recorded measurement. The earlier log is retained separately.
+- Extra mixed-case/DB-password guard REDs and exception-target RED were real
+  observed failures before fixes. Demo fixture setup had no invented feature RED;
+  its initial GROUP BY mistake was only a test harness correction.
+
+Independent final runtime verdict: **APPROVE** for exact
+`2eea48b613144d3e6cb63075eec691faefc45139`, local simulation scope only.
+The reviewer inspected source/provenance/results without executing tests or
+changing files. See [M7 review](reviews/m7-review.md). The documentation-only
+follow-up receives separate confirmation; its final SHA and runtime-blob equality
+are recorded in ignored `.local/m7/final-candidate-proof.json` and the handoff.
+No required local runtime gate remains unavailable. Remote CI/AMD64/provider
+verification remains NOT RUN, not implied by local approval.
+
+The runtime proof's complete263-file manifest intentionally refers to candidate C.
+The final documentation follow-up adds/updates only README, progress, this review
+and the operations runbook; these paths are excluded from the Docker build context.
+All runtime, tests, contracts, dependency locks and build/security configuration
+blobs remain identical to C. Final proof records both SHAs and the exact allowed
+document diff rather than pretending all documentation bytes stayed unchanged.

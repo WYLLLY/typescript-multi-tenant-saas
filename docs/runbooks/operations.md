@@ -114,3 +114,43 @@ SBOM, unresolved High/Critical advisory, failed restore or missing exact-SHA rev
 blocks completion. An image build or healthy container cannot substitute for these
 checks. Remote GitHub Actions execution, publication, deployment and real Stripe
 are not established by local success and require separate authorization.
+
+## Supported profiles and scanner limits
+
+Local verification uses macOS/Colima context `colima-apiqa` through command-scoped
+selection. CI supports the default local Unix Docker endpoint only with explicit
+CI/APP_MODE/operations-context settings. Commands never change the global Docker
+context or accept a remote daemon. General Docker Desktop/Linux-local profiles
+and Linux AMD64 execution were not verified in this local run.
+
+The M7 database, Mailpit and API also join a tools bridge so Docker29 actually
+publishes their127.0.0.1 fixture ports. Back/data networks remain internal. This
+is not an outbound firewall guarantee. Runtime configuration still refuses remote
+DB/API/SMTP/provider/exporter endpoints. The separate development profile and
+unrelated containers are retained and are outside the seven release-image scans.
+
+The final scan retains two Caddy High advisories under the
+[fixed local exception policy](../../infra/caddy-local-exceptions.json).
+It checks exact binary/version/configuration/Compose/recipe/adapted hashes,
+current build/image identity, allowed handlers, local topology and expiration.
+Only the matching Go package/version/severity in `usr/bin/caddy` is accepted;
+new advisories, another executable or any binding mismatch fails the gate.
+The fixed internal X509/PEM issuer and reverse proxy do not activate the affected
+untrusted RSA JWK or HTML-parser functions. This is a reviewed reachability
+inference, not safety for arbitrary Caddy modules/configurations. No exception
+was used for PostgreSQL: its obsolete Go helper is absent and both entry scripts
+use pinned Alpine su-exec, verified on a newly initialized volume.
+
+The copied Node24.23.0 binary reports statically embedded OpenSSL3.5.9. The OS
+libssl3.5.10 patch does not change that separate copy. SBOMs include both measured
+Node/static-library facts. The [OpenSSL3.5.10 release notes](https://www.openssl-library.org/news/openssl-3.5-notes/)
+classify that release's most severe fix as Low; do not describe the Node copy as
+patched to3.5.10 or claim complete binary vulnerability coverage from OS/npm
+inventories. Keep upstream maintenance separate from this local-only verdict.
+
+Mandatory source-secret scanning found0 Trivy signals. Supplemental Gitleaks8.30.1
+returned exit1 for the same published deterministic key expression in the offline
+contract generator and two unit-fixture files. Independent review classified
+all3 as false positives for deployed/leaked secrets; the raw report and exact
+source fingerprints are preserved. No allowlist or global configuration was
+added to turn that raw result into a zero-finding report.
