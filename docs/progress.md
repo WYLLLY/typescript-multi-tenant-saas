@@ -770,10 +770,13 @@ document diff rather than pretending all documentation bytes stayed unchanged.
   the new Linux permission case). Typecheck, lint, formatting and three generated
   contracts PASS. Focused changes touch only host-side fixture tooling/tests and
   this evidence; application source, roles/RLS, sessions/RBAC, migrations,
-  credentials, runtime Caddy configuration, dependency locks and Docker build
-  context remain unchanged. Full browser/build/image-scan gates were not rerun
-  for this host-only correction; their prior immutable M7 evidence stays scoped
-  to its original candidate, rather than being represented as a new replay.
+  credentials, runtime Caddy configuration, dependency locks and build recipes
+  remain unchanged. The host probe scripts ARE copied into build/context-audit
+  stages under the existing Docker ignore rules; the build context is therefore
+  changed. They are not application runtime entry points. Full browser/build/
+  image-scan gates were not rerun for this tooling-only correction; the earlier
+  evidence remains bound to its original candidate. The coordinator must replay
+  the new head through remote build/image/CI gates before publication.
 - Final exact-SHA independent read-only verdict, source/log fingerprints and
   relevant command results are recorded in ignored
   `.local/m7/fixture-portability-proof.json` and the coordinator handoff. No push,
