@@ -7,6 +7,8 @@ M5 billing uses a durable local simulator and synthetic data only. It never call
 Stripe or another payment service. Offline Stripe SDK checks verify synthetic
 webhook signatures; no real subscription, invoice or payment is created.
 
+See [Product requirements](PRD.md) for scope, acceptance criteria and limitations.
+
 ## Current status
 
 M0–M7 passed their local acceptance and independent read-only reviews: tenant
