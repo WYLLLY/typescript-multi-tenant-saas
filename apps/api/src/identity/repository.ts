@@ -118,14 +118,18 @@ export class IdentityRepository {
     const buckets: [string, number][] = [[`ip:${action}:${digest(ip)}`, ip === 'unknown' ? 5 : 30]];
     if (account) buckets.push([`account:${action}:${digest(account)}`, 10]);
     // Deterministic bucket ordering; never hold identity locks while limiting requests.
-    await this.transaction(async (tx) => {
+    const limited = await this.transaction(async (tx) => {
+      let overLimit = false;
       for (const [bucket, limit] of buckets.sort(([a], [b]) => a.localeCompare(b))) {
         const [row] = await tx.$queryRaw<
           { attempts: number }[]
         >`INSERT INTO rate_limits(bucket,attempts,reset_at) VALUES(${bucket},1,clock_timestamp()+interval '15 minutes') ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN rate_limits.reset_at<=clock_timestamp() THEN 1 ELSE LEAST(rate_limits.attempts+1,1000000) END,reset_at=CASE WHEN rate_limits.reset_at<=clock_timestamp() THEN clock_timestamp()+interval '15 minutes' ELSE rate_limits.reset_at END RETURNING attempts`;
-        if (row!.attempts > limit) problem(429, 'RATE_LIMITED');
+        overLimit ||= row!.attempts > limit;
       }
+      return overLimit;
     });
+    // Persist all counters before rejecting the request.
+    if (limited) problem(429, 'RATE_LIMITED');
   }
   async onModuleDestroy() {
     await this.client.$disconnect();
