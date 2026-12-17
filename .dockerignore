@@ -26,11 +26,13 @@
 !scripts/
 !scripts/prepare-web.mjs
 !scripts/provision.ts
-!scripts/container-patch-runtime.mjs
 !scripts/container-prisma-engines.mjs
 !infra/
 !infra/prisma-generate.config.ts
 !infra/image-policy.json
+!infra/caddy-build/
+!infra/caddy-build/go.mod
+!infra/caddy-build/go.sum
 **/node_modules/**
 **/.next/**
 **/dist/**

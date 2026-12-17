@@ -139,6 +139,17 @@ The current release scanner does not accept that exception: any High or
 Critical finding in any release image fails the gate. PostgreSQL's obsolete Go
 helper remains absent and both entry scripts use Alpine su-exec.
 
+The Caddy runtime keeps the official Alpine filesystem and entrypoint. Its
+executable is rebuilt using the unchanged v2.11.9 upstream launcher, a
+SHA-256-verified source archive, a digest-pinned Go toolchain and the committed
+module manifest and checksums in `infra/caddy-build/`. The builder verifies the
+module cache, rejects changes to the lock files and checks that the binary's
+Go inventory includes the Caddy release and excludes the retired go-jose v3
+module. Upgrading Caddy or the Go toolchain requires repeating the TLS/BFF and
+image scan checks. Mailpit uses only the official v1.35.1 executable from its
+pinned image; keeping the patched Alpine 3.24 runtime preserves the recognized
+Alpine inventory/feed and the non-root runtime contract.
+
 The copied Node24.23.0 binary reports statically embedded OpenSSL3.5.9. The
 pinned Distroless base now supplies Debian's patched libssl3.5.10 directly,
 without a package overlay; this does not change Node's separate copy. SBOMs include both measured

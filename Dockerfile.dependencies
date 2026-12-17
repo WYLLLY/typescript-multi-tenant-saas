@@ -27,6 +27,35 @@ RUN apk add --upgrade --no-cache \
 COPY --from=mailpit-upstream /mailpit /mailpit
 USER 1000:1000
 
+# Keep the Caddy v2.11.9 source and official runtime layout, but rebuild the
+# executable with the checked-in dependency refresh and patched Go toolchain.
+FROM golang:1.27.5-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS caddy-build
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=readonly GOSUMDB=sum.golang.org
+WORKDIR /src
+RUN wget -qO /tmp/caddy.tgz https://codeload.github.com/caddyserver/caddy/tar.gz/0d98caea58f794f88e709b1bef2880996a471bca \
+    && echo '7b8de20699ec38a43c97d70dd5347ed8e19d3db96d0c9d76ded020f018cb6e5e  /tmp/caddy.tgz' | sha256sum -c \
+    && tar -xzf /tmp/caddy.tgz --strip-components=1 -C /src \
+    && rm /tmp/caddy.tgz
+# Use the upstream launcher unchanged in its own module. Caddy is a versioned
+# dependency rather than a (devel) main module, so Go SBOMs retain v2.11.9.
+WORKDIR /build
+RUN cp /src/cmd/caddy/main.go ./main.go
+COPY infra/caddy-build/go.mod infra/caddy-build/go.sum ./
+RUN sha256sum go.mod go.sum > /tmp/locked-modules.sha256 \
+    && go mod download \
+    && go mod verify \
+    && go build -trimpath -buildvcs=false \
+       -ldflags '-X github.com/caddyserver/caddy/v2.CustomVersion=v2.11.9-local.1 -s -w' \
+       -o /usr/bin/caddy . \
+    && sha256sum -c /tmp/locked-modules.sha256 \
+    && go version -m /usr/bin/caddy > /tmp/caddy-build-info \
+    && grep -Eq 'go1\.27\.5$' /tmp/caddy-build-info \
+    && grep -Eq '[[:space:]]github\.com/caddyserver/caddy/v2[[:space:]]+v2\.11\.9[[:space:]]' /tmp/caddy-build-info \
+    && grep -Eq '[[:space:]]github\.com/smallstep/certificates[[:space:]]+v0\.31\.0[[:space:]]' /tmp/caddy-build-info \
+    && grep -Eq '[[:space:]]golang\.org/x/net[[:space:]]+v0\.65\.0[[:space:]]' /tmp/caddy-build-info \
+    && grep -Eq '[[:space:]]github\.com/klauspost/compress[[:space:]]+v1\.20\.2[[:space:]]' /tmp/caddy-build-info \
+    && ! grep -Eq '[[:space:]]github\.com/go-jose/go-jose/v3[[:space:]]' /tmp/caddy-build-info
+
 FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS caddy
 RUN apk add --upgrade --no-cache \
     'busybox>=1.37.0-r32' \
@@ -34,4 +63,5 @@ RUN apk add --upgrade --no-cache \
     'ssl_client>=1.37.0-r32' \
     'libcrypto3>=3.5.10-r0' \
     'libssl3>=3.5.10-r0'
+COPY --from=caddy-build /usr/bin/caddy /usr/bin/caddy
 USER 1000:1000
