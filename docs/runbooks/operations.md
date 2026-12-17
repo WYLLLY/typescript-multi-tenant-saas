@@ -99,8 +99,12 @@ synthetic profile deliberately after preserving required data. Session revocatio
 uses the application's existing controls; do not claim that changing an unrelated
 key revokes all sessions.
 
-Images are built from pinned inputs and not published. Before changing images,
-record IDs and scan receipts; stop only this project's apps. Start the selected
+Base images are digest-pinned and local images are not published. The Alpine
+dependency stages install at least the documented patched package revisions from
+live repositories; later builds may resolve newer revisions. Rely on each build's
+image IDs, SBOMs and scan receipts rather than assuming byte-identical rebuilds.
+Before changing images, record IDs and scan receipts; stop only this project's
+apps. Start the selected
 previous local image IDs only when schema compatibility has been verified. There
 are no automatic down migrations. Prefer a forward fix; a database restore is a
 separate operation into a fresh target with explicit verification and cutover.
@@ -139,7 +143,7 @@ The fixed internal X509/PEM issuer and reverse proxy do not activate the affecte
 untrusted RSA JWK or HTML-parser functions. This is a reviewed reachability
 inference, not safety for arbitrary Caddy modules/configurations. No exception
 was used for PostgreSQL: its obsolete Go helper is absent and both entry scripts
-use pinned Alpine su-exec, verified on a newly initialized volume.
+use Alpine su-exec with a minimum version, verified on a newly initialized volume.
 
 The copied Node24.23.0 binary reports statically embedded OpenSSL3.5.9. The OS
 libssl3.5.10 patch does not change that separate copy. SBOMs include both measured
