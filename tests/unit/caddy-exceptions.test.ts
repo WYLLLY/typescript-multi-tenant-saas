@@ -130,7 +130,7 @@ it('keeps new advisories and changed package versions blocking even in Caddy', (
     ).toThrow('IMAGE_VULNERABILITY_GATE_FAILED');
 });
 
-it('retains the reported advisory while accepting only the reviewed Caddy executable', () => {
+it('blocks high findings even if a historical Caddy allowance is supplied', () => {
   const { policy } = fixture();
   const finding = {
     VulnerabilityID: 'SYNTHETIC-ONE',
@@ -151,6 +151,8 @@ it('retains the reported advisory while accepting only the reviewed Caddy execut
       },
     ],
   };
-  expect(assertVulnerabilityReport(report, { allowedFindings: policy.findings })).toBe(true);
+  expect(() => assertVulnerabilityReport(report, { allowedFindings: policy.findings })).toThrow(
+    'IMAGE_VULNERABILITY_GATE_FAILED',
+  );
   expect(report.Results[0]!.Vulnerabilities).toEqual([finding]);
 });

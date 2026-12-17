@@ -73,7 +73,7 @@ export function demoPlan(origin: string, now = new Date()): DemoPlan {
   };
 }
 export function demoReceipt(root = process.cwd(), port = 55439) {
-  if (![55439, 55449].includes(port)) throw new Error('DEMO_PROFILE_REFUSED');
+  if (![55439, 55449, 55619].includes(port)) throw new Error('DEMO_PROFILE_REFUSED');
   return join(operationsDirectory(root), `demo-credentials-${port}.json`);
 }
 function saveReceipt(fd: number, plan: DemoPlan, status: 'PREPARED' | 'COMMITTED' | 'REFUSED') {

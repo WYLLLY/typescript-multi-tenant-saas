@@ -120,3 +120,20 @@ it('refuses reuse of the session encryption key as a backup key', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it('requires the explicit test profile for the isolated audit database', () => {
+  const audit = {
+    APP_MODE: 'test',
+    BILLING_MODE: 'simulation',
+    AUDIT_DATABASE_PROFILE: 'isolated',
+    OPERATIONS_DOCKER_CONTEXT: 'colima-audit-fix-1216',
+    MIGRATOR_DATABASE_URL: 'postgresql://p9_migrator:fixture@127.0.0.1:55619/projet9_local',
+  };
+  expect(operationConfig(audit)).toMatchObject({
+    port: 55619,
+    container: 'projet9-audit-db-1',
+    dockerContext: 'colima-audit-fix-1216',
+  });
+  expect(() => operationConfig({ ...audit, APP_MODE: 'local' })).toThrow();
+  expect(() => operationConfig({ ...audit, OPERATIONS_DOCKER_CONTEXT: 'remote' })).toThrow();
+});

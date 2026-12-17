@@ -1,22 +1,23 @@
 export interface LocalDatabase {
   url: string;
   database: string;
-  container: 'projet9-db-1' | 'projet9-m7-db-1';
+  container: 'projet9-db-1' | 'projet9-m7-db-1' | 'projet9-audit-db-1';
   port: number;
-  dockerContext: 'colima-apiqa' | 'default';
+  dockerContext: string;
 }
+const auditContext = /^colima-[a-z0-9][a-z0-9-]{0,40}$/;
+const existingContexts = ['colima-apiqa', 'default'];
 export const TARGET = /^projet9_m7_(upgrade|restore)_[a-f0-9]{24}$/;
-export function localDatabase(
-  value: string,
-  dockerContext: 'colima-apiqa' | 'default' = 'colima-apiqa',
-): LocalDatabase {
+export function localDatabase(value: string, dockerContext = 'colima-apiqa'): LocalDatabase {
   try {
     const url = new URL(value),
       parameters = [...url.searchParams];
+    const audit = !existingContexts.includes(dockerContext);
     if (
+      (audit && !auditContext.test(dockerContext)) ||
       !['postgres:', 'postgresql:'].includes(url.protocol) ||
       !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ||
-      !['55439', '55449'].includes(url.port) ||
+      !(audit ? url.port === '55619' : ['55439', '55449'].includes(url.port)) ||
       url.username !== 'p9_migrator' ||
       url.hash ||
       (parameters.length !== 0 &&
@@ -29,7 +30,11 @@ export function localDatabase(
     return {
       url: value,
       database: url.pathname.slice(1),
-      container: url.port === '55439' ? 'projet9-db-1' : 'projet9-m7-db-1',
+      container: audit
+        ? 'projet9-audit-db-1'
+        : url.port === '55439'
+          ? 'projet9-db-1'
+          : 'projet9-m7-db-1',
       port: Number(url.port),
       dockerContext,
     };
@@ -47,11 +52,16 @@ export function operationConfig(env: NodeJS.ProcessEnv = process.env) {
     throw new Error('LOCAL_SIMULATION_REQUIRED');
   const context = env.OPERATIONS_DOCKER_CONTEXT ?? 'colima-apiqa';
   if (
-    !['colima-apiqa', 'default'].includes(context) ||
+    (!existingContexts.includes(context) &&
+      !(
+        env.APP_MODE === 'test' &&
+        env.AUDIT_DATABASE_PROFILE === 'isolated' &&
+        auditContext.test(context)
+      )) ||
     (context === 'default' && env.APP_MODE !== 'ci')
   )
     throw new Error('LOCAL_DOCKER_CONTEXT_REQUIRED');
-  return localDatabase(env.MIGRATOR_DATABASE_URL ?? '', context as 'colima-apiqa' | 'default');
+  return localDatabase(env.MIGRATOR_DATABASE_URL ?? '', context);
 }
 export function databaseUrl(config: LocalDatabase, database: string) {
   if (database !== 'projet9_local' && !TARGET.test(database))

@@ -99,8 +99,12 @@ synthetic profile deliberately after preserving required data. Session revocatio
 uses the application's existing controls; do not claim that changing an unrelated
 key revokes all sessions.
 
-Images are built from pinned inputs and not published. Before changing images,
-record IDs and scan receipts; stop only this project's apps. Start the selected
+Base images are digest-pinned and local images are not published. The Alpine
+dependency stages install at least the documented patched package revisions from
+live repositories; later builds may resolve newer revisions. Rely on each build's
+image IDs, SBOMs and scan receipts rather than assuming byte-identical rebuilds.
+Before changing images, record IDs and scan receipts; stop only this project's
+apps. Start the selected
 previous local image IDs only when schema compatibility has been verified. There
 are no automatic down migrations. Prefer a forward fix; a database restore is a
 separate operation into a fresh target with explicit verification and cutover.
@@ -129,20 +133,33 @@ is not an outbound firewall guarantee. Runtime configuration still refuses remot
 DB/API/SMTP/provider/exporter endpoints. The separate development profile and
 unrelated containers are retained and are outside the seven release-image scans.
 
-The final scan retains two Caddy High advisories under the
+The historical M7 run retained two Caddy High advisories under a
 [fixed local exception policy](../../infra/caddy-local-exceptions.json).
-It checks exact binary/version/configuration/Compose/recipe/adapted hashes,
-current build/image identity, allowed handlers, local topology and expiration.
-Only the matching Go package/version/severity in `usr/bin/caddy` is accepted;
-new advisories, another executable or any binding mismatch fails the gate.
-The fixed internal X509/PEM issuer and reverse proxy do not activate the affected
-untrusted RSA JWK or HTML-parser functions. This is a reviewed reachability
-inference, not safety for arbitrary Caddy modules/configurations. No exception
-was used for PostgreSQL: its obsolete Go helper is absent and both entry scripts
-use pinned Alpine su-exec, verified on a newly initialized volume.
+The current release scanner does not accept that exception: any High or
+Critical finding in any release image fails the gate. PostgreSQL's obsolete Go
+helper remains absent and both entry scripts use Alpine su-exec.
 
-The copied Node24.23.0 binary reports statically embedded OpenSSL3.5.9. The OS
-libssl3.5.10 patch does not change that separate copy. SBOMs include both measured
+Caddy runs on the official Alpine 3.25 base and retains the stock Caddyfile,
+welcome page, command, paths and non-root runtime contract. Its executable
+is rebuilt using the unchanged v2.11.9 upstream launcher, a SHA-256-verified
+source archive, a digest-pinned Go toolchain and the committed module manifest
+and checksums in `infra/caddy-build/`. The builder verifies the module cache,
+rejects changes to the lock files and checks that the Go inventory retains the
+Caddy release and excludes the retired go-jose v3 module. Upgrading Caddy or Go
+requires repeating the TLS/BFF and image scan checks.
+
+Mailpit uses the official v1.35.1 image and PostgreSQL uses the official
+`18-alpine3.25` image. The three release service images use the supported
+[Alpine 3.25 branch](https://alpinelinux.org/releases/), where both AMD64 and
+ARM64 have a fixed BusyBox package. The release scanner's lifecycle metadata
+can lag this branch. Its Alpine 3.25 advisory matching was checked against a
+metadata-only vulnerable BusyBox control as well as inventory and scans of
+the patched candidate images. Do not treat an unrecognized or missing package
+inventory as a clean scan.
+
+The copied Node24.23.0 binary reports statically embedded OpenSSL3.5.9. The
+pinned Distroless base now supplies Debian's patched libssl3.5.10 directly,
+without a package overlay; this does not change Node's separate copy. SBOMs include both measured
 Node/static-library facts. The [OpenSSL3.5.10 release notes](https://www.openssl-library.org/news/openssl-3.5-notes/)
 classify that release's most severe fix as Low; do not describe the Node copy as
 patched to3.5.10 or claim complete binary vulnerability coverage from OS/npm

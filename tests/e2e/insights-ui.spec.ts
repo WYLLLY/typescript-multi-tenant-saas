@@ -484,16 +484,28 @@ test('an old audit tab clears private content after a same-origin session-change
   await page.goto(`/organizations/${org}/audit`);
   await expect(page.getByRole('table', { name: 'Audit events' })).toBeVisible();
   const sender = await context.newPage();
-  await sender.goto('/login');
-  await sender.evaluate(() => {
-    const channel = new BroadcastChannel('workspace-auth');
-    channel.postMessage({ type: 'session-changed' });
-    channel.close();
-  });
-  await expect(page).toHaveURL(/\/account$/);
-  await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
-  await expect(page.getByText('synthetic.oldtab_private')).toHaveCount(0);
-  await sender.close();
+  // A real, same-origin document without the login page's session redirects.
+  // Intercept only this page's test document; the receiver is unchanged.
+  const senderUrl = new URL('/__playwright/session-change-sender', page.url()).href;
+  await sender.route(senderUrl, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><title>Session sender</title>',
+    }),
+  );
+  try {
+    await sender.goto(senderUrl);
+    await sender.evaluate(() => {
+      const channel = new BroadcastChannel('workspace-auth');
+      channel.postMessage({ type: 'session-changed' });
+      channel.close();
+    });
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await expect(page.getByText('synthetic.oldtab_private')).toHaveCount(0);
+  } finally {
+    await sender.close();
+  }
 });
 
 for (const width of [360, 768, 1440])

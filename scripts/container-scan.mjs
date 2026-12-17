@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { withImageArchive } from './container-scan-archive.mjs';
-import { caddyExceptions } from './container-caddy-exceptions.mjs';
 import { docker, local, root, scanner, targets } from './container-common.mjs';
 import {
   assertDatabaseFreshness,
@@ -67,11 +66,9 @@ for (const [image, name] of images) {
   const expected = build.images.find((item) => item.target === name);
   if (!expected || expected.id !== metadata.Id)
     throw new Error('IMAGE_SCAN_BUILD_IDENTITY_MISMATCH');
-  await withImageArchive(archives, (archive) =>
-    scanArchivedImage(archive, name, metadata, expected),
-  );
+  await withImageArchive(archives, (archive) => scanArchivedImage(archive, name, metadata));
 }
-async function scanArchivedImage(archive, name, metadata, expected) {
+async function scanArchivedImage(archive, name, metadata) {
   docker(['image', 'save', '--output', archive, metadata.Id]);
   await chmod(archive, 0o600);
   const manifest = JSON.parse(execFileSync('tar', ['-xOf', archive, 'manifest.json']).toString());
@@ -171,15 +168,11 @@ async function scanArchivedImage(archive, name, metadata, expected) {
   }
   let state = 'PASS';
   let failureCode = null;
-  let exception = null;
   try {
-    if (name === 'caddy') exception = await caddyExceptions(metadata, expected.id);
     assertVulnerabilityReport(report, {
       imageId: configId,
       requiredTypes: scanRequirements(name),
-      allowedFindings: exception?.allowedFindings ?? [],
     });
-    if (exception) state = 'PASS_WITH_ACCEPTED_EXCEPTIONS';
   } catch (error) {
     state = 'FAIL';
     failureCode = /^[A-Z_]{1,100}$/.test(error?.message ?? '')
@@ -201,7 +194,6 @@ async function scanArchivedImage(archive, name, metadata, expected) {
     name,
     configId,
     archiveSha256,
-    exception,
     runtime,
     failureCode,
     imageId: metadata.Id,
@@ -296,18 +288,7 @@ await writeFile(
         .digest('hex'),
       results,
       secretCount,
-      state: failed
-        ? 'FAIL'
-        : results.some((result) => result.exception)
-          ? 'PASS_WITH_ACCEPTED_EXCEPTIONS'
-          : 'PASS',
-      exceptions: results
-        .filter((result) => result.exception)
-        .map((result) => ({
-          imageId: result.imageId,
-          configId: result.configId,
-          ...result.exception,
-        })),
+      state: failed ? 'FAIL' : 'PASS',
     },
     null,
     2,

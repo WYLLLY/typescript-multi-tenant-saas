@@ -207,13 +207,14 @@ lint, formatting, native production build and Linux ARM64 images passed.
 Four exact sessions and tenant/team/role behavior survived restart; authenticated
 backup/restore preserved schema, data and privileges in fresh targets.
 
-The seven-image scan is **PASS_WITH_ACCEPTED_EXCEPTIONS**: six images have no
+The historical M7 seven-image scan was **PASS_WITH_ACCEPTED_EXCEPTIONS**: six images have no
 detected High/Critical findings; two Caddy High findings remain visible under an
 independently reviewed binary/configuration/topology binding expiring
 2027-01-03T00:00:00Z. Trivy source secrets:0. Supplemental Gitleaks exited1 with
 three deterministic offline fixture alerts independently confirmed as false
 positives; no ignore rule was added. These results are not a clean-scan or
-universal vulnerability guarantee.
+universal vulnerability guarantee. The current release gate does not accept
+that former exception. A fresh scan is required for every candidate.
 
 Evidence and the immutable runtime candidate are recorded in
 [progress](docs/progress.md) and [M7 review](docs/reviews/m7-review.md). Billing stays
@@ -264,3 +265,12 @@ and scan/build receipts stay ignored in `.local/`, with sensitive artifacts0600.
 Do not share them without redaction. Source and image checks fail closed on
 missing/stale inventories or unresolved High/Critical findings. Any remaining
 mandatory failure means M7 is incomplete, even when application tests pass.
+
+For disposable integration runs, create a separate Compose project named
+`projet9-audit` on a local Colima engine. Use a fresh generated environment,
+replace its database port with 55619, and provision and migrate that database.
+Run the test suite with `APP_MODE=test`, `AUDIT_DATABASE_PROFILE=isolated` and
+`OPERATIONS_DOCKER_CONTEXT=<your Colima context>`. Reserve separate Mailpit
+ports and use `https://localhost:3447` as the test demo origin. Before a backup
+or restore in this profile, the container's PostgreSQL socket must observe
+the same open session as the configured TCP endpoint.

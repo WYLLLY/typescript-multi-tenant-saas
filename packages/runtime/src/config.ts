@@ -52,7 +52,12 @@ export function assertRoleDatabase(env: RuntimeEnvironment, role: Role) {
       !url.password ||
       (env.RUNTIME_NETWORK === 'container'
         ? url.hostname !== 'db' || url.port !== '5432'
-        : !['55439', '55449'].includes(url.port)) ||
+        : !['55439', '55449'].includes(url.port) &&
+          !(
+            url.port === '55619' &&
+            env.APP_MODE === 'test' &&
+            env.AUDIT_DATABASE_PROFILE === 'isolated'
+          )) ||
       !/^\/projet9_(?:local|m7_[a-z0-9_]+)$/.test(url.pathname) ||
       url.hash ||
       (params.length !== 0 &&
