@@ -133,20 +133,15 @@ is not an outbound firewall guarantee. Runtime configuration still refuses remot
 DB/API/SMTP/provider/exporter endpoints. The separate development profile and
 unrelated containers are retained and are outside the seven release-image scans.
 
-The final scan retains two Caddy High advisories under the
+The historical M7 run retained two Caddy High advisories under a
 [fixed local exception policy](../../infra/caddy-local-exceptions.json).
-It checks exact binary/version/configuration/Compose/recipe/adapted hashes,
-current build/image identity, allowed handlers, local topology and expiration.
-Only the matching Go package/version/severity in `usr/bin/caddy` is accepted;
-new advisories, another executable or any binding mismatch fails the gate.
-The fixed internal X509/PEM issuer and reverse proxy do not activate the affected
-untrusted RSA JWK or HTML-parser functions. This is a reviewed reachability
-inference, not safety for arbitrary Caddy modules/configurations. No exception
-was used for PostgreSQL: its obsolete Go helper is absent and both entry scripts
-use Alpine su-exec with a minimum version, verified on a newly initialized volume.
+The current release scanner does not accept that exception: any High or
+Critical finding in any release image fails the gate. PostgreSQL's obsolete Go
+helper remains absent and both entry scripts use Alpine su-exec.
 
-The copied Node24.23.0 binary reports statically embedded OpenSSL3.5.9. The OS
-libssl3.5.10 patch does not change that separate copy. SBOMs include both measured
+The copied Node24.23.0 binary reports statically embedded OpenSSL3.5.9. The
+pinned Distroless base now supplies Debian's patched libssl3.5.10 directly,
+without a package overlay; this does not change Node's separate copy. SBOMs include both measured
 Node/static-library facts. The [OpenSSL3.5.10 release notes](https://www.openssl-library.org/news/openssl-3.5-notes/)
 classify that release's most severe fix as Low; do not describe the Node copy as
 patched to3.5.10 or claim complete binary vulnerability coverage from OS/npm

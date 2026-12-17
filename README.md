@@ -207,13 +207,14 @@ lint, formatting, native production build and Linux ARM64 images passed.
 Four exact sessions and tenant/team/role behavior survived restart; authenticated
 backup/restore preserved schema, data and privileges in fresh targets.
 
-The seven-image scan is **PASS_WITH_ACCEPTED_EXCEPTIONS**: six images have no
+The historical M7 seven-image scan was **PASS_WITH_ACCEPTED_EXCEPTIONS**: six images have no
 detected High/Critical findings; two Caddy High findings remain visible under an
 independently reviewed binary/configuration/topology binding expiring
 2027-01-03T00:00:00Z. Trivy source secrets:0. Supplemental Gitleaks exited1 with
 three deterministic offline fixture alerts independently confirmed as false
 positives; no ignore rule was added. These results are not a clean-scan or
-universal vulnerability guarantee.
+universal vulnerability guarantee. The current release gate does not accept
+that former exception. A fresh scan is required for every candidate.
 
 Evidence and the immutable runtime candidate are recorded in
 [progress](docs/progress.md) and [M7 review](docs/reviews/m7-review.md). Billing stays

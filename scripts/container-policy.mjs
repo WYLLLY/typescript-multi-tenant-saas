@@ -6,10 +6,7 @@ export function scanRequirements(name) {
   if (name === 'dependencies') return ['pnpm'];
   throw new Error('IMAGE_SCAN_ARTIFACT_UNSUPPORTED');
 }
-export function assertVulnerabilityReport(
-  report,
-  { imageId, requiredTypes = [], allowedFindings = [] } = {},
-) {
+export function assertVulnerabilityReport(report, { imageId, requiredTypes = [] } = {}) {
   if (
     report?.SchemaVersion !== 2 ||
     typeof report.ArtifactName !== 'string' ||
@@ -47,16 +44,7 @@ export function assertVulnerabilityReport(
         !['UNKNOWN', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(finding.Severity)
       )
         throw new Error('IMAGE_SCAN_REPORT_INVALID');
-      const accepted = allowedFindings.some(
-        (rule) =>
-          result.Type === 'gobinary' &&
-          result.Target === 'usr/bin/caddy' &&
-          rule.id === finding.VulnerabilityID &&
-          rule.package === finding.PkgName &&
-          rule.version === finding.InstalledVersion &&
-          rule.severity === finding.Severity,
-      );
-      if (['HIGH', 'CRITICAL'].includes(finding.Severity) && !accepted)
+      if (['HIGH', 'CRITICAL'].includes(finding.Severity))
         throw new Error('IMAGE_VULNERABILITY_GATE_FAILED');
     }
   }

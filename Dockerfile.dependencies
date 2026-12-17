@@ -8,10 +8,14 @@ RUN apk add --upgrade --no-cache \
     'libcrypto3>=3.5.10-r0' \
     'libssl3>=3.5.10-r0' \
     'libxml2>=2.13.9-r5' \
+    'krb5-libs>=1.22.4-r0' \
     'su-exec>=0.3-r0'
 RUN rm /usr/local/bin/gosu
 RUN sed -i 's/exec gosu postgres /exec su-exec postgres /g' /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-ensure-initdb.sh && ! grep -q 'exec gosu' /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-ensure-initdb.sh
 
+# Keep the known Alpine 3.24 advisory feed and runtime contract; take only
+# the patched official Mailpit executable from the 3.25-based release.
+FROM axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721 AS mailpit-upstream
 FROM axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d AS mailpit
 USER root
 RUN apk add --upgrade --no-cache \
@@ -20,6 +24,7 @@ RUN apk add --upgrade --no-cache \
     'ssl_client>=1.37.0-r32' \
     'libcrypto3>=3.5.10-r0' \
     'libssl3>=3.5.10-r0'
+COPY --from=mailpit-upstream /mailpit /mailpit
 USER 1000:1000
 
 FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS caddy
