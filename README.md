@@ -264,3 +264,12 @@ and scan/build receipts stay ignored in `.local/`, with sensitive artifacts0600.
 Do not share them without redaction. Source and image checks fail closed on
 missing/stale inventories or unresolved High/Critical findings. Any remaining
 mandatory failure means M7 is incomplete, even when application tests pass.
+
+For disposable integration runs, create a separate Compose project named
+`projet9-audit` on a local Colima engine. Use a fresh generated environment,
+replace its database port with 55619, and provision and migrate that database.
+Run the test suite with `APP_MODE=test`, `AUDIT_DATABASE_PROFILE=isolated` and
+`OPERATIONS_DOCKER_CONTEXT=<your Colima context>`. Reserve separate Mailpit
+ports and use `https://localhost:3447` as the test demo origin. Before a backup
+or restore in this profile, the container's PostgreSQL socket must observe
+the same open session as the configured TCP endpoint.

@@ -27,7 +27,7 @@ export class BillingQueueRepository {
   }
   async job() {
     return this.db.$transaction(async (tx) => {
-      await tx.$executeRaw`UPDATE outbox_jobs SET state='FAILED',lease_until=NULL,last_error='ATTEMPTS_EXHAUSTED' WHERE queue_name='billing' AND attempts>=10 AND (state='PENDING' OR(state='PROCESSING' AND lease_until<=clock_timestamp()))`;
+      await tx.$executeRaw`WITH expired AS (SELECT id FROM outbox_jobs WHERE queue_name='billing' AND attempts>=10 AND (state='PENDING' OR(state='PROCESSING' AND lease_until<=clock_timestamp())) ORDER BY available_at,id FOR UPDATE SKIP LOCKED LIMIT 50) UPDATE outbox_jobs jobs SET state='FAILED',lease_until=NULL,last_error='ATTEMPTS_EXHAUSTED' FROM expired WHERE jobs.id=expired.id`;
       const [r] = await tx.$queryRaw<
         BillingClaim[]
       >`WITH candidate AS(SELECT id FROM outbox_jobs WHERE queue_name='billing' AND kind IN ('BILLING_OPERATION','BILLING_SYNC') AND attempts<10 AND ((state='PENDING' AND available_at<=clock_timestamp()) OR(state='PROCESSING' AND lease_until<=clock_timestamp())) ORDER BY available_at,id FOR UPDATE SKIP LOCKED LIMIT 1) UPDATE outbox_jobs j SET state='PROCESSING',attempts=attempts+1,lease_fence=lease_fence+1,lease_until=clock_timestamp()+interval '60 seconds' FROM candidate c WHERE j.id=c.id RETURNING j.id,j.organization_id,j.kind,j.encrypted_payload,j.attempts,j.lease_fence`;
@@ -36,7 +36,7 @@ export class BillingQueueRepository {
   }
   async inbox() {
     return this.db.$transaction(async (tx) => {
-      await tx.$executeRaw`UPDATE webhook_inbox SET state='FAILED',lease_until=NULL,last_error='ATTEMPTS_EXHAUSTED' WHERE attempts>=10 AND (state IN ('PENDING','QUARANTINED') OR(state='PROCESSING' AND lease_until<=clock_timestamp()))`;
+      await tx.$executeRaw`WITH expired AS (SELECT id FROM webhook_inbox WHERE attempts>=10 AND (state IN ('PENDING','QUARANTINED') OR(state='PROCESSING' AND lease_until<=clock_timestamp())) ORDER BY available_at,id FOR UPDATE SKIP LOCKED LIMIT 50) UPDATE webhook_inbox inbox SET state='FAILED',lease_until=NULL,last_error='ATTEMPTS_EXHAUSTED' FROM expired WHERE inbox.id=expired.id`;
       const [r] = await tx.$queryRaw<
         InboxClaim[]
       >`WITH candidate AS(SELECT id FROM webhook_inbox WHERE attempts<10 AND ((state IN ('PENDING','QUARANTINED') AND available_at<=clock_timestamp()) OR(state='PROCESSING' AND lease_until<=clock_timestamp())) ORDER BY available_at,id FOR UPDATE SKIP LOCKED LIMIT 1) UPDATE webhook_inbox j SET state='PROCESSING',attempts=attempts+1,lease_fence=lease_fence+1,lease_until=clock_timestamp()+interval '60 seconds' FROM candidate c WHERE j.id=c.id RETURNING j.id,j.customer_id,j.attempts,j.lease_fence`;
@@ -108,6 +108,14 @@ export class BillingSystemRepository {
       BillingAccount[]
     >`SELECT * FROM billing_accounts WHERE organization_id=${org}::uuid FOR UPDATE`;
     return a!;
+  }
+  private async accountLeaseActive(tx: Tx, org: string) {
+    // Evaluate the time after the caller has acquired the account lock.
+    const [lease] = await tx.$queryRaw<{ active: boolean }[]>`
+      SELECT coalesce(lease_until>clock_timestamp(),false) AS active
+      FROM billing_accounts WHERE organization_id=${org}::uuid
+    `;
+    return lease?.active === true;
   }
   private async jobValid(tx: Tx, job: BillingClaim) {
     const [r] = await tx.$queryRaw<
@@ -200,7 +208,7 @@ export class BillingSystemRepository {
         await this.done(tx, job);
         return null;
       }
-      if (a.lease_until && a.lease_until.getTime() > Date.now()) {
+      if (await this.accountLeaseActive(tx, job.organization_id!)) {
         await this.beforeBusyRetry?.();
         await this.retrySyncWithin(tx, job, generation, 'ACCOUNT_LEASE_BUSY');
         return null;
@@ -257,8 +265,7 @@ export class BillingSystemRepository {
         !(await this.jobValid(tx, job)) ||
         a.sync_generation !== generation ||
         a.lease_fence !== fence ||
-        !a.lease_until ||
-        a.lease_until.getTime() <= Date.now()
+        !(await this.accountLeaseActive(tx, job.organization_id!))
       )
         return false;
       const live = truth.subscriptions.filter((s) => s.status !== 'canceled');

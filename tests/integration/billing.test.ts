@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import { createApi } from '../../apps/api/src/app';
 import { digest } from '../../apps/api/src/identity/security';
@@ -1102,3 +1102,24 @@ it('replays an admitted simulation intent after provider success and inbox failu
     ).rows[0].n,
   ).toBe(1);
 });
+
+it.each([-120000, 120000])(
+  'uses database time for billing leases with a %i ms worker offset',
+  async (offset) => {
+    const id = await newOrg();
+    await call('post', `/organizations/${id}/billing/checkout-sessions`, {});
+    await drain();
+    await due(id);
+    await database.query(
+      "UPDATE billing_accounts SET lease_until=clock_timestamp()-interval '1 second' WHERE organization_id=$1",
+      [id],
+    );
+    const actualNow = Date.now.bind(Date);
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => actualNow() + offset);
+    try {
+      expect((await worker.runOnce()).outcome).toBe('SYNCED');
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
