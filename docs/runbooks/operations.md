@@ -139,16 +139,23 @@ The current release scanner does not accept that exception: any High or
 Critical finding in any release image fails the gate. PostgreSQL's obsolete Go
 helper remains absent and both entry scripts use Alpine su-exec.
 
-The Caddy runtime keeps the official Alpine filesystem and entrypoint. Its
-executable is rebuilt using the unchanged v2.11.9 upstream launcher, a
-SHA-256-verified source archive, a digest-pinned Go toolchain and the committed
-module manifest and checksums in `infra/caddy-build/`. The builder verifies the
-module cache, rejects changes to the lock files and checks that the binary's
-Go inventory includes the Caddy release and excludes the retired go-jose v3
-module. Upgrading Caddy or the Go toolchain requires repeating the TLS/BFF and
-image scan checks. Mailpit uses only the official v1.35.1 executable from its
-pinned image; keeping the patched Alpine 3.24 runtime preserves the recognized
-Alpine inventory/feed and the non-root runtime contract.
+Caddy runs on the official Alpine 3.25 base and retains the stock Caddyfile,
+welcome page, command, paths and non-root runtime contract. Its executable
+is rebuilt using the unchanged v2.11.9 upstream launcher, a SHA-256-verified
+source archive, a digest-pinned Go toolchain and the committed module manifest
+and checksums in `infra/caddy-build/`. The builder verifies the module cache,
+rejects changes to the lock files and checks that the Go inventory retains the
+Caddy release and excludes the retired go-jose v3 module. Upgrading Caddy or Go
+requires repeating the TLS/BFF and image scan checks.
+
+Mailpit uses the official v1.35.1 image and PostgreSQL uses the official
+`18-alpine3.25` image. The three release service images use the supported
+[Alpine 3.25 branch](https://alpinelinux.org/releases/), where both AMD64 and
+ARM64 have a fixed BusyBox package. The release scanner's lifecycle metadata
+can lag this branch. Its Alpine 3.25 advisory matching was checked against a
+metadata-only vulnerable BusyBox control as well as inventory and scans of
+the patched candidate images. Do not treat an unrecognized or missing package
+inventory as a clean scan.
 
 The copied Node24.23.0 binary reports statically embedded OpenSSL3.5.9. The
 pinned Distroless base now supplies Debian's patched libssl3.5.10 directly,
